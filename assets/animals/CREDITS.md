@@ -1,11 +1,17 @@
-# Animal silhouettes
+# Animal outlines
 
-All four are public-domain silhouettes from PhyloPic (https://www.phylopic.org),
-recoloured to brand ink #141414 and trimmed. No attribution is required; credit is given as a courtesy.
+Brush-style outlines made for this app from public-domain (CC0) drawings on
+Openclipart (https://openclipart.org). Each source was filled to a solid shape,
+smoothed, turned into an off-centre brush outline and traced to SVG.
+No attribution is required; sources are listed for the record.
 
-| File | Animal | PhyloPic image | Licence | Contributor |
-|---|---|---|---|---|
-| cattle.svg | Zebu cattle (Bos indicus) | 87a491b1-8c8c-4e3b-a7ed-8d7399b7c51a | CC0 1.0 | T. Michael Keesey |
-| buffalo.svg | Water buffalo (Bubalus arnee) | d36c5902-5124-41e5-a880-15b0b1d1070d | CC0 1.0 | Cristopher Silva |
-| sheep.svg | Sheep (Ovis aries), mirrored | d9c0cddb-6f19-4570-94f4-60316d3f3051 | CC0 1.0 | not named |
-| goat.svg | Goat (Capra hircus) | 2c7d7efa-371e-4ff7-8754-11559792e199 | CC0 1.0 | Katy Lawler |
+| File | Animal | Openclipart source |
+|---|---|---|
+| cattle.svg | Brahman / zebu bull (hump and dewlap) | detail/25448 "brahman" |
+| buffalo.svg | Domestic water buffalo (swept horns) | detail/350005 "water-buffalo" |
+| sheep.svg | Sheep | detail/265718 "detailed-sheep-silhouette" |
+| goat.svg | Goat (mirrored) | detail/262351 "goat" |
+
+All four face right. They are used as CSS masks (`.sil` in `css/app.css`), so their
+colour comes from the text colour and they work in light and dark themes.
+The tape-line positions for the measuring diagram are in `GUIDES` in `js/app.js`.

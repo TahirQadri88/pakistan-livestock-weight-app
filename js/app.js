@@ -25,7 +25,7 @@ const TEXT = {
     confirmClearAll: 'Clear your saved farm details and all saved weights?',
     animalTitle: 'Choose the animal', editProfile: 'Edit farm details',
     breedTitle: 'Choose the breed', breedIntro: 'Pick the closest match. Each breed uses its own profile.', changeAnimal: 'Change animal',
-    measureTitle: 'Measure the animal', girth: 'Heart girth (G)', length: 'Body length (L)',
+    measureTitle: 'Measure the animal', girthShort: 'Heart girth', lengthShort: 'Body length', girth: 'Heart girth (G)', length: 'Body length (L)',
     girthHelp: 'Around the chest, just behind the front legs.', lengthHelp: 'From the shoulder point to the base of the tail.',
     tag: 'Animal tag ID', optional: 'optional', tip: 'Keep the tape level and snug. Do not pull it tight.',
     calc: 'Calculate weight', changeBreed: 'Change breed',
@@ -54,13 +54,13 @@ const TEXT = {
     confirmClearAll: 'فارم کی معلومات اور تمام محفوظ وزن صاف کر دیں؟',
     animalTitle: 'جانور منتخب کریں', editProfile: 'فارم کی معلومات بدلیں',
     breedTitle: 'نسل منتخب کریں', breedIntro: 'قریب ترین نسل چنیں۔ ہر نسل کا اپنا پروفائل ہے۔', changeAnimal: 'جانور بدلیں',
-    measureTitle: 'جانور کی ناپ لیں', girth: 'دل کی گھیرائی (G)', length: 'جسم کی لمبائی (L)',
+    measureTitle: 'جانور کی ناپ لیں', girthShort: 'دل کی گھیرائی', lengthShort: 'جسم کی لمبائی', girth: 'دل کی گھیرائی (G)', length: 'جسم کی لمبائی (L)',
     girthHelp: 'اگلی ٹانگوں کے پیچھے سینے کے گرد ناپ لیں۔', lengthHelp: 'کندھے کے نقطے سے دم کی جڑ تک ناپیں۔',
     tag: 'جانور کا ٹیگ نمبر', optional: 'اختیاری', tip: 'ٹیپ سیدھی اور مناسب کساؤ کے ساتھ رکھیں، زیادہ نہ کھینچیں۔',
     calc: 'وزن نکالیں', changeBreed: 'نسل بدلیں',
     required: 'یہ ناپ درج کریں۔', invalid: 'درست عدد درج کریں۔', range: 'ناپ {min} سے {max} سینٹی میٹر کے درمیان ہونی چاہیے۔',
     resultTitle: 'وزن کا نتیجہ', report: 'وزن کی رپورٹ', liveWeight: 'زندہ وزن',
-    tradeWeight: 'تجارتی وزن', maunds: 'من', meat: 'گوشت کا تخمینہ (تقریباً 50 فیصد)', measurements: 'گھیرائی × لمبائی',
+    tradeWeight: 'تجارتی وزن', maunds: 'من', meat: 'گوشت کا تخمینہ (50 فیصد)', measurements: 'گھیرائی × لمبائی',
     tagShort: 'ٹیگ نمبر', noTag: 'ٹیگ نہیں', animal: 'جانور', breed: 'نسل', date: 'تاریخ',
     formula: 'فارمولا', estimation: 'صرف تخمینے کے لیے۔',
     share: 'نتیجہ شیئر کریں', whatsapp: 'واٹس ایپ', image: 'تصویر', pdf: 'پی ڈی ایف', csv: 'ایکسل فائل',
@@ -74,6 +74,14 @@ const TEXT = {
     csvSaved: 'ایکسل فائل محفوظ ہو گئی۔', historyCleared: 'محفوظ وزن صاف ہو گئے۔', storageOff: 'یہ فون ایپ کو ڈیٹا محفوظ نہیں کرنے دے رہا۔',
     shareHeading: 'پاکستان لائیو اسٹاک وزن کا نتیجہ', langSwitch: 'Switch to English'
   }
+};
+// Where the tape goes on each outline, in % of the picture (animal faces right).
+// gx: girth line; gt-gb: its top and bottom; ly: height of the length line; lx0-lx1: tail base to shoulder point.
+const GUIDES = {
+  cattle: { ar: 1.208, gx: 47, gt: 21, gb: 61, ly: 31, lx0: 5, lx1: 69 },
+  buffalo: { ar: 1.332, gx: 46, gt: 14, gb: 56, ly: 26, lx0: 14, lx1: 64 },
+  sheep: { ar: 1.341, gx: 58, gt: 17, gb: 68, ly: 32, lx0: 7, lx1: 73 },
+  goat: { ar: 1.089, gx: 52, gt: 31, gb: 64, ly: 41, lx0: 10, lx1: 73 }
 };
 const BRAND = { name: 'Khyber Traders', site: 'AnimalHealth.PK', phones: ['0335 2999006', '0310-2999262'] };
 
@@ -181,7 +189,7 @@ function renderAnimals() {
   $('#animalGrid').innerHTML = ANIMALS.map(key => {
     const p = PROFILES[key];
     return `<button type="button" class="animal-card${state.animal === key ? ' selected' : ''}" data-animal="${key}" aria-pressed="${state.animal === key}">
-      <span class="art"><img src="./assets/animals/${key}.svg" width="120" height="76" alt="" decoding="async"></span>
+      <span class="art"><span class="sil sil-${key}"></span></span>
       <strong lang="${ur ? 'ur' : 'en'}">${esc(ur ? p.ur : p.en)}</strong>
       <small lang="${ur ? 'en' : 'ur'}">${esc(ur ? p.en : p.ur)}</small>
     </button>`;
@@ -211,6 +219,13 @@ function renderContext() {
   const p = PROFILES[state.animal], b = findBreed(state.animal, state.breed);
   $('#context').innerHTML = !p || !b ? '' :
     `<span class="pill solid">${esc(p[state.lang])}</span><span class="pill">${esc(b[state.lang])}</span><span class="pill mono" dir="ltr">G² × L ÷ ${b.d}</span>`;
+  const box = $('#diagram'), g = GUIDES[state.animal];
+  box.hidden = !p || !b || !g; if (box.hidden) return;
+  const pic = $('.diagram-pic', box), set = (sel, props) => { for (const [k, v] of Object.entries(props)) $(sel, box).style.setProperty(k, v + '%'); };
+  pic.style.aspectRatio = String(g.ar);
+  $('.sil', pic).className = `sil sil-${state.animal}`;
+  set('.g-line', { left: g.gx, top: g.gt - 6, height: g.gb - g.gt + 12 });
+  set('.l-line', { left: g.lx0, top: g.ly, width: g.lx1 - g.lx0 });
 }
 
 /* ---------- measurements ---------- */
@@ -271,6 +286,7 @@ function renderResult() {
       <span class="kicker">${esc(L('liveWeight'))}</span>
       <p class="weight" dir="ltr"><span class="num">${fmt(r.weight)}</span><span class="kg">KG</span></p>
       <p class="who">${esc(animalName(r))} <span aria-hidden="true">·</span> ${esc(breedName(r))}</p>
+      ${animalKeyOf(r) ? `<span class="sil sil-${animalKeyOf(r)} hero-sil" aria-hidden="true"></span>` : ''}
     </div>
     <dl class="report-rows">${resultRows(r).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>
     <p class="report-note"><span dir="ltr">G² × L ÷ D · D = ${Number(r.density)}</span><span>${esc(L('estimation'))}</span></p>

@@ -1,0 +1,13 @@
+# Zinda Wazan backend on Cloudflare: the Worker in src/ (portal pages are packed into it by build-portal.mjs),
+# and the D1 database that holds farmers and calculations.
+# Deploy by hand from this folder:  npx wrangler deploy
+name = "zinda-wazan"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+preview_urls = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "zinda-wazan"
+database_id = "b989afb3-6172-4c5d-b19d-815649387ccc"

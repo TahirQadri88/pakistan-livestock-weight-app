@@ -17,38 +17,44 @@ Visual references: restrained Swiss editorial hierarchy, Apple-level spacing dis
 
 ## 2. Brand direction
 
-Primary identity: deep livestock green with warm gold as a restrained premium accent.
+This app is a Khyber Traders / AnimalHealth.PK product and follows the Khyber Traders brand system. Black and Khyber Yellow are the identity; bone and stone greys carry the content.
 
 ```css
---ink: #14231e;
---muted: #65736d;
---paper: #f5f3ed;
---surface: #fffdfa;
---green: #155b49;
---green-2: #1e735c;
---green-soft: #e8f1ec;
---gold: #b58a42;
---gold-soft: #f8f1df;
---line: #dfe4de;
+--yellow: #FFF200;   /* Khyber Yellow: primary action, current step, the weight figure on dark */
+--black:  #000000;   /* header, footer, report header */
+--ink:    #141414;   /* text, report hero, borders of selected items */
+--bone:   #F6F3EA;   /* page ground */
+--stone-1:#E7E3D8; --stone-2:#BDB8A9; --stone-3:#6B675C; --stone-4:#4A463D;
+--red:    #B42318;   /* errors and destructive actions only */
+--green:  #155B49;   /* weight figures in the saved list only */
 ```
 
-Use green for identity, primary actions, selected states, and positive weight emphasis. Use gold for breed/profile emphasis and small premium accents. Avoid rainbow UI and avoid excessive gradients.
+Rules:
+- Black text on yellow. Yellow text only on black or ink. Never yellow text on bone or white.
+- One yellow primary action per screen, always with a dark outline so it holds on the bone ground.
+- No gradients, glows, neon, purple, pink or pastel. No emoji. No WhatsApp logo (a plain chat icon and the word).
+- The logo is the supplied Khyber Traders monogram file (`assets/brand/kt-monogram-yellow.png`, also used for the app icons). Never redraw, stretch or recolour it by hand.
+- Footer always carries: Khyber Traders, AnimalHealth.PK and both phones, 0335 2999006 and 0310-2999262.
+- No female characters in any artwork or photo.
 
-Backgrounds may use **subtle atmospheric layering** (very soft radial/linear light, grain-like depth, or tonal surfaces) but must remain quiet. The original clean pale background is a core part of the product identity; do not replace it with a noisy hero background.
+All tokens live at the top of `css/app.css`, with a dark theme that swaps only the neutral tokens.
 
 ## 3. Typography
 
+All fonts are self-hosted in `assets/fonts/` (no third-party font requests; the app works offline). Archivo, Manrope and Instrument Serif are OFL; Mehr Nastaliq Web is CC BY-SA 4.0 (`mehr-nastaliq-web-LICENSE.txt`); Aslam has no open licence and is used at the owner's direction (`aslam-NOTICE.txt`).
+
 ### English
-- Primary UI/display: **Space Grotesk**.
-- Body/data fallback: **Inter** only where Space Grotesk harms readability.
-- Avoid Arial, Roboto, default system UI, and generic template typography.
-- Strong headings should have intentional tracking and compact line-height.
+- Display (headings, big numbers, brand name): **Archivo ExtraBold 800**.
+- Body and labels: **Manrope** 500 and 700.
+- Accent: **Instrument Serif Italic**, single keywords only (file is bundled, load it only where used).
+- Weight contrast does the work: 800 against 500. Body text never below 14 px; inputs 17 px so iOS does not zoom.
 
 ### Urdu
-- Primary Urdu: **Noto Nastaliq Urdu**.
-- Urdu must never be forced into an English sans-serif font.
-- Urdu line-height must be generous enough to prevent glyph collision.
-- Never vertically center mixed English/Urdu by guessing with transforms.
+- Running Urdu: **Mehr Nastaliq Web** (one weight, enlarged with `size-adjust:128%`). Urdu headings and big words (app title, screen titles, animal names, report title): **Aslam**, with `word-spacing:.22em` because its own space is almost nothing.
+- Both are limited by `unicode-range` to Arabic script, so digits and units always render in Manrope or Archivo as Latin digits.
+- The font files and notices are the same ones the owner's website uses.
+- Line-height about 2. Urdu must never be forced into an English sans-serif font.
+- The interface shows one language at a time. Never mix Urdu and English in one line; where both names help recognition (animal and breed cards) they sit on separate lines.
 
 ### Mixed bilingual labels
 Use separate inline spans for English and Urdu whenever possible. English and Urdu are independent typographic systems:
@@ -102,17 +108,17 @@ Do not repeat the same information three times.
 
 ### Animal cards
 Animal cards are a major visual component. They must look intentional:
-- distinctive animal illustration/icon
+- real animal photo from the brand kit across the top of the card (4:3, cover crop, files in `assets/animals/photos/`); the brush-style outlines in `assets/animals/` carry the G and L tape lines on the measuring screen and sit faintly in the result header
 - consistent icon container
 - clear English/Urdu hierarchy
-- selected state with green border + subtle green surface
+- selected state with an ink border and a small yellow tab
 - hover/press feedback
 - no childish emoji as primary iconography
 
 Icons should share one visual language: same stroke weight, optical size, corner character, and baseline.
 
 ### Breed cards
-Breed cards should feel more specialized than animal cards. Use the warm gold accent sparingly. Show:
+Breed cards should feel more specialized than animal cards. Show:
 - breed name
 - Urdu name
 - divisor/profile value (`D`)
@@ -127,11 +133,12 @@ One dominant primary action per screen. Use a clear action icon only when it add
 
 ### Result card
 The result is the product's most important visual artifact.
-- Strong green report header.
+- Black report header with the monogram; ink hero block with the live weight in Khyber Yellow.
 - Farm/animal metadata in a compact information block.
 - Table with disciplined columns.
 - Live Weight is the visual focal point.
 - Trade Weight and Meat Estimate are secondary but clearly readable.
+- The shared image is a 1080 x 1350 PNG drawn in `js/app.js` (`buildImage`) in the same brand layout.
 - Calculation/profile note is a quiet technical callout.
 
 The result must look good both on-screen and when exported as an image/PDF.
@@ -142,7 +149,7 @@ Use a consistent icon system and action hierarchy:
 - Copy: copy icon
 - Image: image/download icon
 - PDF: PDF/document icon
-- WhatsApp: WhatsApp mark where licensing/assets permit, otherwise a clean share icon + label
+- WhatsApp: plain chat icon + the word WhatsApp (no WhatsApp logo)
 - CSV: spreadsheet/table icon
 
 Buttons must actually work. A beautiful disabled/non-functional action is a defect.
@@ -254,3 +261,24 @@ Before implementing a substantial visual change:
 - Buttons that look functional but do nothing.
 - Changing the original formula because a newer-looking implementation seems simpler.
 - Claiming a screen is final without testing the actual deployed build.
+
+## 15. Code structure (keep it this way)
+
+One page, one stylesheet, three scripts. Do not add "fix" layers on top; change the real file.
+
+- `index.html` — markup only. A strict Content-Security-Policy is set, so no inline scripts or `style=""` attributes.
+- `css/app.css` — tokens, components, dark theme, print (PDF) layout.
+- `js/estimator.js` — breed profiles, divisors, formula, validation. The only place calculation numbers live.
+- `js/app.js` — screens, language, history, share, image, CSV.
+- `js/theme.js` — applies saved theme and language before first paint.
+- `sw.js` — offline cache; the deploy workflow stamps the commit id into it.
+- `tests/estimator.test.mjs` — run `node --test`. The deploy workflow runs it and will not publish if it fails.
+
+## Guest mode and backend (Dec 2026)
+
+- A visitor can press "Try as a guest" on the first screen and calculate 2 weights without signing up. Guests see the weight, maunds and meat estimate; sharing, picture, PDF, Excel and saved history stay locked behind "Sign up free" (the farm details form). The count is kept on the phone (`plw-guest`).
+- Signing up and every calculation are sent to the Cloudflare backend in `worker/` (see `worker/README.md`). They are queued on the phone first (`plw-outbox`), so the app still works offline. Sending is off while `API` in `js/sync.js` is empty.
+- The first screen tells the farmer that the details are saved with Khyber Traders.
+- Sign-up has a ticked box "Khyber Traders may contact me on WhatsApp or by phone with animal health tips and offers". The answer is stored as `contact_ok`; the portal can filter by it and by animal weighed. Only contact farmers who left it ticked.
+- The result screen ends with a Khyber Traders card (website, WhatsApp, WhatsApp Channel, YouTube). Website links carry `utm_source=zindawazan` so visits from the app can be counted.
+- Every screen says the result is for reference only and is not a scale weight.

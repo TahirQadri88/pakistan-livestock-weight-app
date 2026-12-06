@@ -25,8 +25,8 @@ Refine the original Zinda Wazan product into a premium, modern, highly usable li
 - Avoid nested-card clutter.
 
 ### Color
-- Deep green is the dominant brand color.
-- Gold is a controlled accent for breed/profile emphasis.
+- Khyber Yellow and black are the brand identity (see DESIGN.md section 2).
+- Yellow is for the primary action and the weight figure only.
 - Neutral surfaces support legibility.
 - Do not add arbitrary neon/gradient colors.
 

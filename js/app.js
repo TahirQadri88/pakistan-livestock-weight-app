@@ -1,37 +1,455 @@
-const $ = s => document.querySelector(s);
-const profiles={
- cattle:{name:'Cattle',ur:'گائے / بیل',breeds:[['sahiwal','Sahiwal / Cholistani (Zebu)','ساہیوال / چولستانی (کوہان والی)',10840],['crossbred','Friesian / Crossbred','فریزین / کراس بریڈ (فلیٹ بیک)',10900],['general','General / Desi','جنرل / دیسی (معیاری)',10840]]},
- buffalo:{name:'Buffalo',ur:'بھینس',breeds:[['nili-ravi','Nili-Ravi / Kundi','نیلی راوی / کُنڈی (بھاری نسل)',10400],['general','General / Desi','جنرل / دیسی (معیاری)',10480]]},
- sheep:{name:'Sheep',ur:'بھیڑ',breeds:[['lohi-kajli','Lohi / Kajli','لوہی / کاجلی (بڑا فریم)',10840],['dumba','Dumba (Fat Tailed)','دنبہ (چربی دار دُم)',10600],['general','General / Desi','جنرل / دیسی (معیاری)',10840]]},
- goat:{name:'Goat',ur:'بکرا / بکری',breeds:[['teddy','Teddy','ٹیڈی (چھوٹا / ٹھوس)',10500],['beetal-rajanpuri','Beetal / Rajanpuri','بیٹل / راجن پوری (لمبا قد)',10840],['general','General / Desi','جنرل / دیسی (معیاری)',10840]]}
+import { PROFILES, ANIMALS, LIMITS, findBreed, estimateWeight, deriveWeights, validateMeasurements } from './estimator.js';
+
+const $ = (s, root = document) => root.querySelector(s);
+const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+
+/* ---------- storage ---------- */
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch { /* storage unavailable */ } }
 };
-const animalSvgs={cattle:'<svg viewBox="0 0 48 48"><path d="M11 20c0-6 5-10 13-10s13 4 13 10v8c0 7-5 11-13 11s-13-4-13-11v-8Z"/><path d="M14 18 9 12M34 18l5-6M18 24h.1M30 24h.1M21 30c2 1.6 4 1.6 6 0M15 39v4M33 39v4"/></svg>',buffalo:'<svg viewBox="0 0 48 48"><path d="M13 19c-5-7-7-7-9-6M35 19c5-7 7-7 9-6M11 20c1-6 6-10 13-10s12 4 13 10v8c0 7-5 11-13 11s-13-4-13-11v-8Z"/><path d="M18 24h.1M30 24h.1M21 30c2 1.6 4 1.6 6 0M15 39v4M33 39v4"/></svg>',sheep:'<svg viewBox="0 0 48 48"><path d="M10 31c-4-2-3-8 1-10-2-5 5-8 9-5 3-5 11-2 11 3 5-2 9 4 5 8 3 5-3 9-7 7-3 5-11 3-12-1-4 2-8 0-7-2Z"/><path d="M14 34v7M33 34v7M36 30h5"/></svg>',goat:'<svg viewBox="0 0 48 48"><path d="M14 18 10 9l8 5M34 18l4-9-8 5M12 19c1-6 6-10 12-10s11 4 12 10v9c0 7-5 11-12 11s-12-4-12-11v-9Z"/><path d="M18 24h.1M30 24h.1M21 30c2 1.6 4 1.6 6 0M16 39v4M32 39v4"/></svg>'};
-const state={step:1,animal:null,breed:null,profile:read('plw-profile')||null,result:null,lang:read('plw-lang')||'en'};
-function read(k){try{return JSON.parse(localStorage.getItem(k));}catch{return null}}function write(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}function remove(k){try{localStorage.removeItem(k)}catch{}}function history(){return read('plw-history')||[]}function saveHistory(x){const a=history().filter(y=>y.id!==x.id);a.unshift(x);write('plw-history',a.slice(0,30))}function esc(v){const d=document.createElement('div');d.textContent=v??'';return d.innerHTML}function selectedProfile(){return profiles[state.animal]?.breeds.find(b=>b[0]===state.breed)}function calculate(g,l,d){return l*g*g/d}
-const t={
- en:{profile:'Profile',welcome:'Welcome',welcomeUr:'خوش آمدید',profileIntro:'Enter your farm details or continue with your saved profile.',farm:'Farm Name',mobile:'Mobile Number',owner:'Owner Name',city:'City',start:'Start',clear:'Logout / Clear All Data',animal:'Animal Selection',animalIntro:'Select the animal type.',breed:'Select Breed Profile',breedIntro:'Choose the closest available profile.',measure:'Measurements',measureIntro:"Enter the animal's Tag ID and measurements in centimetres.",tag:'Animal Tag ID',girth:'Heart Girth (G) in CM',length:'Body Length (L) in CM',girthHelp:'Measure around the chest, just behind the front legs.',lengthHelp:'Measure from the shoulder point to the base of the tail.',tip:'TIP',tipText:'Keep the tape level and snug. Do not pull it tight.',calc:'Calculate Weight',result:'Calculation Result',resultIntro:'Results calculated using the original G² × L ÷ D profile formula.',image:'Export Image',pdf:'Export PDF',whatsapp:'Share via WhatsApp',csv:'Export CSV',new:'Start New Calculation',history:'Calculation History',clearHistory:'Clear',noHistory:'No calculations saved yet. Your recent estimates will appear here.',back:'Back',changeAnimal:'Change Animal Type',changeBreed:'Back to Breed Selection',changeMeasure:'Back to Measurements',estimation:'For estimation purposes only.',shareFail:'Unable to open sharing. Please use WhatsApp or copy the result text.',shared:'Share'} ,
- ur:{profile:'پروفائل',welcome:'خوش آمدید',welcomeUr:'Welcome',profileIntro:'اپنے فارم کی معلومات درج کریں یا محفوظ پروفائل کے ساتھ جاری رکھیں۔',farm:'فارم کا نام',mobile:'موبائل نمبر',owner:'فارم مالک کا نام',city:'شہر',start:'شروع کریں',clear:'لاگ آؤٹ / تمام ڈیٹا صاف کریں',animal:'جانور کا انتخاب',animalIntro:'جانور کی قسم منتخب کریں۔',breed:'نسل کا انتخاب',breedIntro:'قریب ترین نسل کا پروفائل منتخب کریں۔',measure:'ناپ',measureIntro:'جانور کا ٹیگ ID اور ناپ سینٹی میٹر میں درج کریں۔',tag:'جانور کا ٹیگ ID',girth:'دل کی گھیرائی (G) سینٹی میٹر میں',length:'جسم کی لمبائی (L) سینٹی میٹر میں',girthHelp:'اگلی ٹانگوں کے پیچھے سینے کے گرد ناپ لیں۔',lengthHelp:'کندھے کے نقطے سے دم کی جڑ تک ناپیں۔',tip:'اہم بات',tipText:'ٹیپ سیدھی اور مناسب کساؤ کے ساتھ رکھیں، زیادہ نہ کھینچیں۔',calc:'وزن نکالیں',result:'وزن کا حساب',resultIntro:'اصل G² × L ÷ D پروفائل فارمولے کے مطابق حساب کیا گیا ہے۔',image:'تصویر محفوظ کریں',pdf:'PDF',whatsapp:'واٹس ایپ پر شیئر کریں',csv:'CSV برآمد کریں',new:'نیا حساب شروع کریں',history:'حساب کی ہسٹری',clearHistory:'صاف کریں',noHistory:'ابھی کوئی حساب محفوظ نہیں۔ آپ کے حالیہ نتائج یہاں ظاہر ہوں گے۔',back:'واپس',changeAnimal:'جانور کی قسم تبدیل کریں',changeBreed:'نسل کے انتخاب کی طرف واپس',changeMeasure:'ناپ کی طرف واپس',estimation:'صرف تخمینے کے لیے۔',shareFail:'شیئرنگ نہیں کھل سکی۔ براہ کرم واٹس ایپ استعمال کریں یا نتیجہ کا متن کاپی کریں۔',shared:'شیئر کریں'}
+const HISTORY_LIMIT = 30;
+const validRecord = r => r && typeof r === 'object' && Number.isFinite(r.weight) && Number.isFinite(r.girth) && Number.isFinite(r.length) && typeof r.date === 'string';
+const readHistory = () => { const a = store.get('plw-history'); return Array.isArray(a) ? a.filter(validRecord) : []; };
+const saveRecord = rec => store.set('plw-history', [rec, ...readHistory().filter(r => r.id !== rec.id)].slice(0, HISTORY_LIMIT));
+
+/* ---------- text ---------- */
+const TEXT = {
+  en: {
+    skip: 'Skip to calculator', appName: 'Livestock Weight', history: 'Saved weights', theme: 'Dark mode',
+    stepProfile: 'Profile', stepAnimal: 'Animal', stepMeasure: 'Measure', stepResult: 'Result',
+    profileTitle: 'Your farm', profileIntro: 'These details appear on your weight report. They are saved only on this phone.',
+    farm: 'Farm name', owner: 'Owner name', mobile: 'Mobile number', city: 'City', start: 'Start',
+    clearAll: 'Clear all saved data', profileError: 'Please fill in all four farm details.',
+    confirmClearAll: 'Clear your saved farm details and all saved weights?',
+    animalTitle: 'Choose the animal', editProfile: 'Edit farm details',
+    breedTitle: 'Choose the breed', breedIntro: 'Pick the closest match. Each breed uses its own profile.', changeAnimal: 'Change animal',
+    measureTitle: 'Measure the animal', girth: 'Heart girth (G)', length: 'Body length (L)',
+    girthHelp: 'Around the chest, just behind the front legs.', lengthHelp: 'From the shoulder point to the base of the tail.',
+    tag: 'Animal tag ID', optional: 'optional', tip: 'Keep the tape level and snug. Do not pull it tight.',
+    calc: 'Calculate weight', changeBreed: 'Change breed',
+    required: 'Enter this measurement.', invalid: 'Enter a valid number.', range: 'Enter a value between {min} and {max} cm.',
+    resultTitle: 'Weight result', report: 'Weight Report', liveWeight: 'Live weight',
+    tradeWeight: 'Trade weight', maunds: 'Maunds', meat: 'Meat estimate (~50%)', measurements: 'Girth × Length',
+    tagShort: 'Tag ID', noTag: 'No tag', animal: 'Animal', breed: 'Breed', date: 'Date',
+    formula: 'Formula', estimation: 'For estimation only.',
+    share: 'Share result', whatsapp: 'WhatsApp', image: 'Image', pdf: 'PDF / Print', csv: 'Excel (CSV)',
+    newCalc: 'Weigh another animal', changeMeasure: 'Change measurements',
+    historyTitle: 'Saved weights', clear: 'Clear', backToCalc: 'Back to calculator',
+    noHistory: 'No weights saved yet. Each result you calculate is kept here on this phone.',
+    confirmClearHistory: 'Delete all saved weights?',
+    disclaimer: 'For estimation only. Actual weight can differ with breed, body condition and how the tape is held.',
+    copied: 'Result copied. Paste it anywhere.', copyFailed: 'Could not copy. Please use WhatsApp instead.',
+    imageSaved: 'Image saved.', imageFailed: 'Could not make the image. Please try PDF / Print.',
+    csvSaved: 'Excel file saved.', historyCleared: 'Saved weights cleared.', storageOff: 'This phone is not letting the app save data.',
+    shareHeading: 'Pakistan Livestock Weight Result', langSwitch: 'اردو میں دیکھیں'
+  },
+  ur: {
+    skip: 'کیلکولیٹر پر جائیں', appName: 'مویشی کا وزن', history: 'محفوظ وزن', theme: 'ڈارک موڈ',
+    stepProfile: 'پروفائل', stepAnimal: 'جانور', stepMeasure: 'ناپ', stepResult: 'نتیجہ',
+    profileTitle: 'آپ کا فارم', profileIntro: 'یہ معلومات وزن کی رپورٹ پر آئیں گی۔ یہ صرف اسی فون میں محفوظ رہتی ہیں۔',
+    farm: 'فارم کا نام', owner: 'مالک کا نام', mobile: 'موبائل نمبر', city: 'شہر', start: 'شروع کریں',
+    clearAll: 'تمام محفوظ ڈیٹا صاف کریں', profileError: 'براہ کرم فارم کی چاروں معلومات مکمل کریں۔',
+    confirmClearAll: 'فارم کی معلومات اور تمام محفوظ وزن صاف کر دیں؟',
+    animalTitle: 'جانور منتخب کریں', editProfile: 'فارم کی معلومات بدلیں',
+    breedTitle: 'نسل منتخب کریں', breedIntro: 'قریب ترین نسل چنیں۔ ہر نسل کا اپنا پروفائل ہے۔', changeAnimal: 'جانور بدلیں',
+    measureTitle: 'جانور کی ناپ لیں', girth: 'دل کی گھیرائی (G)', length: 'جسم کی لمبائی (L)',
+    girthHelp: 'اگلی ٹانگوں کے پیچھے سینے کے گرد ناپ لیں۔', lengthHelp: 'کندھے کے نقطے سے دم کی جڑ تک ناپیں۔',
+    tag: 'جانور کا ٹیگ نمبر', optional: 'اختیاری', tip: 'ٹیپ سیدھی اور مناسب کساؤ کے ساتھ رکھیں، زیادہ نہ کھینچیں۔',
+    calc: 'وزن نکالیں', changeBreed: 'نسل بدلیں',
+    required: 'یہ ناپ درج کریں۔', invalid: 'درست عدد درج کریں۔', range: 'ناپ {min} سے {max} سینٹی میٹر کے درمیان ہونی چاہیے۔',
+    resultTitle: 'وزن کا نتیجہ', report: 'وزن کی رپورٹ', liveWeight: 'زندہ وزن',
+    tradeWeight: 'تجارتی وزن', maunds: 'من', meat: 'گوشت کا تخمینہ (تقریباً 50 فیصد)', measurements: 'گھیرائی × لمبائی',
+    tagShort: 'ٹیگ نمبر', noTag: 'ٹیگ نہیں', animal: 'جانور', breed: 'نسل', date: 'تاریخ',
+    formula: 'فارمولا', estimation: 'صرف تخمینے کے لیے۔',
+    share: 'نتیجہ شیئر کریں', whatsapp: 'واٹس ایپ', image: 'تصویر', pdf: 'پی ڈی ایف', csv: 'ایکسل فائل',
+    newCalc: 'دوسرے جانور کا وزن', changeMeasure: 'ناپ بدلیں',
+    historyTitle: 'محفوظ وزن', clear: 'صاف کریں', backToCalc: 'کیلکولیٹر پر واپس',
+    noHistory: 'ابھی کوئی وزن محفوظ نہیں۔ ہر نتیجہ اسی فون میں یہاں محفوظ ہوتا ہے۔',
+    confirmClearHistory: 'تمام محفوظ وزن حذف کریں؟',
+    disclaimer: 'صرف تخمینے کے لیے۔ نسل، جسمانی حالت اور ٹیپ پکڑنے کے انداز سے اصل وزن مختلف ہو سکتا ہے۔',
+    copied: 'نتیجہ کاپی ہو گیا۔ کہیں بھی پیسٹ کریں۔', copyFailed: 'کاپی نہیں ہو سکا۔ براہ کرم واٹس ایپ استعمال کریں۔',
+    imageSaved: 'تصویر محفوظ ہو گئی۔', imageFailed: 'تصویر نہیں بن سکی۔ براہ کرم پی ڈی ایف آزمائیں۔',
+    csvSaved: 'ایکسل فائل محفوظ ہو گئی۔', historyCleared: 'محفوظ وزن صاف ہو گئے۔', storageOff: 'یہ فون ایپ کو ڈیٹا محفوظ نہیں کرنے دے رہا۔',
+    shareHeading: 'پاکستان لائیو اسٹاک وزن کا نتیجہ', langSwitch: 'Switch to English'
+  }
 };
-function L(k){return t[state.lang][k]||t.en[k]||k}
-function setStep(step){state.step=step;['step1','step2','breedStep','step3','step4'].forEach((id,i)=>{const e=$('#'+id);if(e)e.hidden=i!==step-1});$('#historyPanel').hidden=true;window.scrollTo({top:0,behavior:'smooth'});applyLanguage()}
-function renderAnimals(){const g=$('#animalGrid');g.replaceChildren();Object.entries(profiles).forEach(([key,p],i)=>{const b=document.createElement('button');b.type='button';b.className='choice-card'+(state.animal===key?' selected':'');b.setAttribute('aria-label',`${p.name} / ${p.ur}`);b.innerHTML=`<span class="animal-icon" aria-hidden="true">${animalSvgs[key]}</span><strong>${state.lang==='ur'?p.ur:p.name}</strong><small>${state.lang==='ur'?p.name:p.ur}</small><span class="number">0${i+1}</span>`;b.onclick=()=>{state.animal=key;state.breed=null;renderAnimals();renderBreeds();setStep(3)};g.append(b)})}
-function renderBreeds(){const g=$('#breedGrid');g.replaceChildren();if(!state.animal)return;const p=profiles[state.animal];$('#breedTitle').innerHTML=state.lang==='ur'?`${L('breed')} <span>/ ${p.name}</span>`:`${L('breed')} <span>/ ${p.ur}</span>`;$('#breedIntro').textContent=L('breedIntro');p.breeds.forEach(b=>{const c=document.createElement('button');c.type='button';c.className='breed-card'+(state.breed===b[0]?' selected':'');c.innerHTML=`<strong>${state.lang==='ur'?b[2]:b[1]}</strong><span>${state.lang==='ur'?b[1]:b[2]}</span><small>D = ${b[3]}</small>`;c.onclick=()=>{state.breed=b[0];updateContext();setStep(4)};g.append(c)})}
-function updateContext(){const p=profiles[state.animal],b=selectedProfile();$('#contextStrip').innerHTML=`<span class="context-chip">${esc(state.lang==='ur'?p.ur:p.name)}</span><span class="context-chip">${esc(state.lang==='ur'?b?.[2]:b?.[1]||'')}</span><span class="context-chip">G² × L ÷ D</span><span class="context-chip">D = ${b?.[3]||''}</span>`}
-function profileInputs(){return{farm:$('#farmName').value.trim(),mobile:$('#mobile').value.trim(),owner:$('#owner').value.trim(),city:$('#city').value.trim()}}function loadProfile(){const p=state.profile||{};$('#farmName').value=p.farm||'';$('#mobile').value=p.mobile||'';$('#owner').value=p.owner||'';$('#city').value=p.city||'';$('#headerMeta').textContent=`${p.farm||'N/A'} · ${p.mobile||'N/A'}`}
-function renderHistory(){const list=$('#historyList');list.replaceChildren();const a=history();if(!a.length){const e=document.createElement('div');e.className='empty-history';e.textContent=L('noHistory');list.append(e);return}a.forEach(x=>{const row=document.createElement('div');row.className='history-row';row.tabIndex=0;const m=document.createElement('div'),s=document.createElement('strong'),sm=document.createElement('small'),w=document.createElement('span');s.textContent=`${x.animal} · ${x.breed}`;sm.textContent=`${x.tag||'No Tag'} · G ${x.girth} cm × L ${x.length} cm · ${new Date(x.date).toLocaleString()}`;m.append(s,sm);w.className='weight';w.textContent=`${x.weight.toFixed(2)} KG`;row.append(m,w);const open=()=>{state.result=x;renderResult(x);setStep(5)};row.onclick=open;row.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')open()};list.append(row)})}
-function showHistory(){const p=$('#historyPanel');p.hidden=false;renderHistory();p.scrollIntoView({behavior:'smooth'})}
-function renderResult(r){const meat=r.weight*.5,m=r.weight/40;$('#resultCard').innerHTML=`<div class="result-top"><div class="title">${state.lang==='ur'?'پاکستان لائیو اسٹاک وزن کیلکولیٹر':'Pakistan Livestock Weight Calculator'}</div><small>G² × L ÷ D · ${state.lang==='ur'?'اصل کیلکولیشن پروفائل':'Original calculation profile'}</small></div><div class="result-info"><strong>${state.lang==='ur'?'فارم':'Farm'}:</strong> ${esc(r.profile.farm)}<br><strong>${state.lang==='ur'?'موبائل':'Mobile'}:</strong> ${esc(r.profile.mobile)}<br><strong>${state.lang==='ur'?'مالک':'Owner'}:</strong> ${esc(r.profile.owner)}<br><strong>${state.lang==='ur'?'شہر':'City'}:</strong> ${esc(r.profile.city)}<br><strong>${state.lang==='ur'?'جانور':'Animal'}:</strong> ${esc(state.lang==='ur'?r.animal:r.animal)} / ${esc(state.lang==='ur'?r.breedUr:r.breed)}<br><strong>Tag ID:</strong> ${esc(r.tag||'No Tag')}</div><table class="result-table"><thead><tr><th>${state.lang==='ur'?'پیرامیٹر':'Parameter'}</th><th>${state.lang==='ur'?'نتیجہ':'Result'}</th></tr></thead><tbody><tr><td>${state.lang==='ur'?'نسل':'Breed Profile'}</td><td>${esc(state.lang==='ur'?r.breedUr:r.breed)}</td></tr><tr><td>G × L</td><td>${r.girth} cm × ${r.length} cm</td></tr><tr><td>${state.lang==='ur'?'زندہ وزن':'Live Weight'}</td><td class="big">${r.weight.toFixed(2)} KG</td></tr><tr><td>${state.lang==='ur'?'تجارتی وزن':'Trade Weight'}</td><td>${m.toFixed(2)} Maunds</td></tr><tr><td>${state.lang==='ur'?'گوشت کا تخمینہ':'Meat Estimate (~50%)'}</td><td>~${meat.toFixed(2)} KG</td></tr></tbody></table><div class="result-note">${state.lang==='ur'?'اصل':'Original'} ${esc(r.breed)} ${state.lang==='ur'?'پروفائل · D':'density profile · D'} = ${r.density}<br><small>${L('estimation')}</small></div><div class="result-credit">Khyber Traders · AnimalHealth.PK</div>`}
-function resultText(r){return ['*Pakistan Livestock Weight Calculation Result*','(Khyber Traders - AnimalHealth.PK)','', '*Farm Details:*',`Farm Name: ${r.profile.farm}`,`Mobile Number: ${r.profile.mobile}`,`Owner: ${r.profile.owner}`,`City: ${r.profile.city}`,`Tag ID: ${r.tag||'No Tag'}`,`Date: ${new Date(r.date).toLocaleString()}`,'---','*Measurement:*',`Animal: ${r.animal} (${r.breed})`,`Girth (G): ${r.girth} cm`,`Length (L): ${r.length} cm`,'---','*Calculated Weights:*',`LIVE WEIGHT: ${r.weight.toFixed(2)} KG`,`TRADE WEIGHT: ${(r.weight/40).toFixed(2)} Maunds`,`MEAT ESTIMATE (50%): ~${(r.weight*.5).toFixed(2)} KG`,'',`Original formula: G² × L ÷ D (D=${r.density})`,'#LiveWeightCalculator #KhyberTraders #AnimalHealthPK'].join('\n')}
-function download(name,content,type){const a=document.createElement('a');const url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function exportCsv(){const r=state.result;if(!r)return;const rows=[['Field','Value'],['Farm',r.profile.farm],['Mobile',r.profile.mobile],['Owner',r.profile.owner],['City',r.profile.city],['Animal',r.animal],['Breed',r.breed],['Divisor',r.density],['Tag ID',r.tag||'No Tag'],['Girth CM',r.girth],['Length CM',r.length],['Live Weight KG',r.weight.toFixed(2)],['Trade Weight Maunds',(r.weight/40).toFixed(2)],['Meat Estimate KG',(r.weight*.5).toFixed(2)]];download('livestock-weight-result.csv',rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n'),'text/csv;charset=utf-8')}
-function exportPdf(){window.print()}
-function exportImage(){const r=state.result;if(!r)return;const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350"><rect width="1080" height="1350" fill="#f7faf8"/><rect x="32" y="32" width="1016" height="185" rx="30" fill="#047857"/><text x="70" y="100" fill="#fff" font-size="40" font-family="Arial" font-weight="700">Pakistan Livestock Weight Calculator</text><text x="70" y="148" fill="#d8ebe3" font-size="22" font-family="Arial">Khyber Traders · AnimalHealth.PK</text><rect x="55" y="250" width="970" height="820" rx="28" fill="#fff" stroke="#dce7e1"/><text x="85" y="315" fill="#047857" font-size="30" font-family="Arial" font-weight="700">CALCULATION RESULT</text><text x="85" y="380" font-size="22" font-family="Arial">Farm: ${esc(r.profile.farm)}</text><text x="85" y="420" font-size="22" font-family="Arial">Animal: ${esc(r.animal)} · ${esc(r.breed)}</text><text x="85" y="460" font-size="22" font-family="Arial">Tag ID: ${esc(r.tag||'No Tag')}</text><text x="85" y="530" font-size="22" font-family="Arial">Girth: ${r.girth} cm</text><text x="85" y="570" font-size="22" font-family="Arial">Length: ${r.length} cm</text><text x="85" y="680" fill="#64756d" font-size="20" font-family="Arial">LIVE WEIGHT</text><text x="85" y="760" fill="#047857" font-size="70" font-family="Arial" font-weight="800">${r.weight.toFixed(2)} KG</text><text x="85" y="830" font-size="24" font-family="Arial">Trade Weight: ${(r.weight/40).toFixed(2)} Maunds</text><text x="85" y="870" font-size="24" font-family="Arial">Meat Estimate (~50%): ~${(r.weight*.5).toFixed(2)} KG</text><text x="85" y="980" fill="#4d6fe8" font-size="19" font-family="Arial">Original formula: G² × L ÷ D · Divisor ${r.density}</text><text x="85" y="1020" fill="#63716b" font-size="16" font-family="Arial">For estimation purposes only.</text></svg>`;download('livestock-weight-result.svg',svg,'image/svg+xml')}
-async function shareResult(){if(!state.result)return;const text=resultText(state.result);try{if(navigator.share){await navigator.share({title:'Pakistan Livestock Weight Calculation Result',text});return}}catch(e){if(e?.name==='AbortError')return}const url=`https://wa.me/?text=${encodeURIComponent(text)}`;const w=window.open(url,'_blank','noopener,noreferrer');if(!w)location.href=url}
-function applyLanguage(){const ur=state.lang==='ur';document.documentElement.lang=ur?'ur':'en';document.documentElement.dir=ur?'rtl':'ltr';document.body.classList.toggle('rtl',ur);$('#langBtn').textContent=ur?'English':'اردو';$('#historyBtn').innerHTML=ur?'ہسٹری / History':'History / ہسٹری';$('#clearProfile').innerHTML=`${L('clear')} <span>/ ${ur?'Clear All Data':'لاگ آؤٹ'}</span>`;document.querySelector('#welcomeTitle').innerHTML=`${L('welcome')} <span>/ ${L('welcomeUr')}</span>`;document.querySelector('#animalTitle').innerHTML=`${L('animal')} <span>/ ${ur?'Animal Selection':'جانور کا انتخاب'}</span>`;$('#breedIntro').textContent=L('breedIntro');$('#measureTitle').innerHTML=`${L('measure')} <span>/ ${ur?'Measurements':'ناپ'}</span>`;$('#measureTitle').nextElementSibling.textContent=L('measureIntro');$('#resultTitle').innerHTML=`${L('result')} <span>/ ${ur?'Calculation Result':'وزن کا حساب'}</span>`;$('#resultTitle').nextElementSibling.textContent=L('resultIntro');$('#profileForm .primary-btn').innerHTML=`${L('start')} <span>→</span>`;$('#girth').previousElementSibling.innerHTML=`${L('girth')} <span>/ ${ur?'Heart Girth (G) in CM':'سینٹی میٹر میں دل کی گھیرائی'}</span>`;$('#length').previousElementSibling.innerHTML=`${L('length')} <span>/ ${ur?'Body Length (L) in CM':'جسم کی لمبائی'}</span>`;$('#tagId').previousElementSibling.innerHTML=`${L('tag')} <span>/ ${ur?'Animal Tag ID':'جانور کا ٹیگ ID'}</span>`;$('#girth').nextElementSibling.textContent=L('girthHelp');$('#length').nextElementSibling.textContent=L('lengthHelp');$('#measureForm .tip strong').textContent=L('tip');$('#measureForm .tip span').textContent=L('tipText');$('#measureForm .primary-btn').innerHTML=`${L('calc')} <span>→</span>`;$('#imageBtn').textContent=L('image');$('#pdfBtn').textContent=L('pdf');$('#whatsappBtn').textContent=L('whatsapp');$('#csvBtn').textContent=L('csv');$('#newCalc').textContent=L('new');$('#clearHistory').textContent=L('clearHistory');$('#historyPanel .section-title h2').innerHTML=`${L('history')} <span>/ ${ur?'Calculation History':'ہسٹری'}</span>`;$('#historyPanel .step-label').textContent=ur?'حالیہ':'Recent';$('#backProfile').textContent=`← ${L('back')} / ${ur?'واپس جائیں':'Back to Login'}`;$('#backAnimal').textContent=`← ${L('changeAnimal')}`;$('#backBreed').textContent=`← ${L('changeBreed')}`;$('#backMeasure').textContent=`← ${L('changeMeasure')}`;renderAnimals();renderBreeds();renderHistory();if(state.result)renderResult(state.result)}
-$('#profileForm').onsubmit=e=>{e.preventDefault();const p=profileInputs();if(Object.values(p).some(v=>!v)){alert( state.lang==='ur'?'براہ کرم تمام معلومات مکمل کریں۔':'Please complete all farm details.');return}state.profile=p;write('plw-profile',p);loadProfile();renderAnimals();setStep(2)};
-$('#clearProfile').onclick=()=>{if(confirm(state.lang==='ur'?'تمام محفوظ ڈیٹا صاف کریں؟':'Clear saved profile and history?')){remove('plw-profile');remove('plw-history');state.profile=null;state.result=null;state.animal=null;state.breed=null;loadProfile();renderHistory();setStep(1)}};
-$('#backProfile').onclick=()=>setStep(1);$('#backAnimal').onclick=()=>setStep(2);$('#backBreed').onclick=()=>setStep(3);$('#backMeasure').onclick=()=>setStep(4);$('#newCalc').onclick=()=>{state.animal=null;state.breed=null;state.result=null;$('#measureForm').reset();renderAnimals();setStep(2)};$('#historyBtn').onclick=showHistory;$('#clearHistory').onclick=()=>{if(confirm(state.lang==='ur'?'تمام ہسٹری حذف کریں؟':'Delete all calculation history?')){remove('plw-history');renderHistory()}};
-$('#measureForm').onsubmit=e=>{e.preventDefault();const tag=$('#tagId').value.trim(),g=Number($('#girth').value),l=Number($('#length').value),err=$('#measureError');err.hidden=true;if(!Number.isFinite(g)||!Number.isFinite(l)||g<=0||l<=0||g<40||g>300||l<30||l>300){err.textContent=state.lang==='ur'?'براہ کرم درست ناپ درج کریں۔ گھیرائی 40–300 سینٹی میٹر اور لمبائی 30–300 سینٹی میٹر ہونی چاہیے۔':'Please check the measurements. Girth should be 40–300 cm and length 30–300 cm.';err.hidden=false;return}const b=selectedProfile();if(!b){err.textContent=state.lang==='ur'?'پہلے جانور اور نسل منتخب کریں۔':'Please select an animal and breed first.';err.hidden=false;return}const weight=calculate(g,l,b[3]);const item={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),date:new Date().toISOString(),profile:{...state.profile},animal:profiles[state.animal].name,breed:b[1],breedUr:b[2],tag,girth:g,length:l,density:b[3],weight:Number(weight.toFixed(2))};state.result=item;saveHistory(item);renderResult(item);setStep(5)};
-$('#imageBtn').onclick=exportImage;$('#pdfBtn').onclick=exportPdf;$('#csvBtn').onclick=exportCsv;$('#whatsappBtn').onclick=shareResult;
-$('#langBtn').onclick=()=>{state.lang=state.lang==='en'?'ur':'en';write('plw-lang',state.lang);applyLanguage()};$('#themeBtn').onclick=()=>{document.body.classList.toggle('dark');write('plw-dark',document.body.classList.contains('dark'))};
-function init(){loadProfile();if(read('plw-dark'))document.body.classList.add('dark');renderAnimals();renderBreeds();renderHistory();applyLanguage()}init();
+const BRAND = { name: 'Khyber Traders', site: 'AnimalHealth.PK', phones: ['0335 2999006', '0310-2999262'] };
+const ANIMAL_ART = { cattle: 'cattle', buffalo: 'buffalo', sheep: 'sheep', goat: 'goat' };
+
+/* ---------- state ---------- */
+const state = {
+  lang: document.documentElement.lang === 'ur' ? 'ur' : 'en',
+  profile: store.get('plw-profile'),
+  animal: null, breed: null, result: null,
+  screen: null, returnTo: 'animal'
+};
+const L = (k, vars) => { let s = TEXT[state.lang][k] ?? TEXT.en[k] ?? k; if (vars) for (const [n, v] of Object.entries(vars)) s = s.replace(`{${n}}`, v); return s; };
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => Number(n).toFixed(2);
+const dateFmt = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+const fmtDate = iso => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : dateFmt.format(d); };
+const animalKeyOf = r => r.animalKey || ANIMALS.find(k => PROFILES[k].en === r.animal) || null;
+const animalName = r => { const k = animalKeyOf(r); return k ? PROFILES[k][state.lang] : (r.animal || ''); };
+const breedName = r => (state.lang === 'ur' && r.breedUr) ? r.breedUr : (r.breed || '');
+
+/* ---------- toast ---------- */
+let toastTimer;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+/* ---------- navigation ---------- */
+const STEP_OF = { profile: 'profile', animal: 'animal', breed: 'animal', measure: 'measure', result: 'result' };
+const STEP_ORDER = ['profile', 'animal', 'measure', 'result'];
+function reachable(screen) {
+  if (screen === 'breed') return state.animal ? screen : 'animal';
+  if (screen === 'measure') return findBreed(state.animal, state.breed) ? screen : 'animal';
+  if (screen === 'result') return state.result ? screen : 'animal';
+  if (screen !== 'profile' && screen !== 'history' && !state.profile) return 'profile';
+  return screen;
+}
+function show(screen, { push = true, focus = true } = {}) {
+  screen = reachable(screen);
+  if (screen === 'history' && state.screen !== 'history') state.returnTo = state.screen || 'animal';
+  state.screen = screen;
+  for (const s of $$('.screen')) s.hidden = s.dataset.screen !== screen;
+  const step = STEP_OF[screen], idx = STEP_ORDER.indexOf(step);
+  $('#steps').hidden = !step;
+  $$('#steps li').forEach((li, i) => {
+    li.classList.toggle('done', idx > i); li.classList.toggle('current', idx === i);
+    if (idx === i) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+  });
+  if (screen === 'history') renderHistory();
+  if (push) history.pushState({ screen }, '');
+  window.scrollTo(0, 0);
+  if (focus) $(`[data-screen="${screen}"] h1`)?.focus({ preventScroll: true });
+}
+window.addEventListener('popstate', e => show(e.state?.screen || (state.profile ? 'animal' : 'profile'), { push: false }));
+
+/* ---------- language & theme ---------- */
+function applyLanguage() {
+  const ur = state.lang === 'ur', root = document.documentElement;
+  root.lang = state.lang; root.dir = ur ? 'rtl' : 'ltr';
+  for (const el of $$('[data-i18n]')) el.textContent = L(el.dataset.i18n);
+  for (const el of $$('[data-i18n-label]')) el.setAttribute('aria-label', L(el.dataset.i18nLabel));
+  const lb = $('#langBtn');
+  lb.setAttribute('aria-label', L('langSwitch'));
+  lb.firstElementChild.textContent = ur ? 'English' : 'اردو';
+  lb.firstElementChild.lang = ur ? 'en' : 'ur';
+  $('#steps').setAttribute('aria-label', ur ? 'پیش رفت' : 'Progress');
+  renderAnimals(); renderBreeds(); renderContext();
+  if (state.result) renderResult();
+  if (state.screen === 'history') renderHistory();
+}
+$('#langBtn').addEventListener('click', () => { state.lang = state.lang === 'en' ? 'ur' : 'en'; store.set('plw-lang', state.lang); applyLanguage(); });
+function syncTheme() { $('#themeBtn').setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'dark')); }
+$('#themeBtn').addEventListener('click', () => {
+  const root = document.documentElement, dark = root.dataset.theme !== 'dark';
+  if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme;
+  store.set('plw-dark', dark); syncTheme();
+});
+
+/* ---------- profile ---------- */
+const PROFILE_FIELDS = ['farm', 'owner', 'mobile', 'city'];
+function fillProfile() { for (const f of PROFILE_FIELDS) $('#' + f).value = state.profile?.[f] || ''; }
+$('#profileForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const p = Object.fromEntries(PROFILE_FIELDS.map(f => [f, $('#' + f).value.trim()]));
+  const missing = PROFILE_FIELDS.filter(f => !p[f]);
+  for (const f of PROFILE_FIELDS) $('#' + f).setAttribute('aria-invalid', String(missing.includes(f)));
+  const err = $('#profileError');
+  if (missing.length) { err.textContent = L('profileError'); err.hidden = false; $('#' + missing[0]).focus(); return; }
+  err.hidden = true;
+  state.profile = p;
+  if (!store.set('plw-profile', p)) toast(L('storageOff'));
+  show('animal');
+});
+$('#clearAll').addEventListener('click', () => {
+  if (!confirm(L('confirmClearAll'))) return;
+  store.del('plw-profile'); store.del('plw-history');
+  Object.assign(state, { profile: null, animal: null, breed: null, result: null });
+  fillProfile(); $('#measureForm').reset(); renderAnimals();
+  show('profile');
+});
+
+/* ---------- animal & breed ---------- */
+function renderAnimals() {
+  const ur = state.lang === 'ur';
+  $('#animalGrid').innerHTML = ANIMALS.map(key => {
+    const p = PROFILES[key];
+    return `<button type="button" class="animal-card${state.animal === key ? ' selected' : ''}" data-animal="${key}" aria-pressed="${state.animal === key}">
+      <span class="art"><img src="./assets/animals/${ANIMAL_ART[key]}-realistic.svg" width="96" height="72" alt="" decoding="async"></span>
+      <strong lang="${ur ? 'ur' : 'en'}">${esc(ur ? p.ur : p.en)}</strong>
+      <small lang="${ur ? 'en' : 'ur'}">${esc(ur ? p.en : p.ur)}</small>
+    </button>`;
+  }).join('');
+}
+$('#animalGrid').addEventListener('click', e => {
+  const card = e.target.closest('[data-animal]'); if (!card) return;
+  if (state.animal !== card.dataset.animal) state.breed = null;
+  state.animal = card.dataset.animal;
+  renderAnimals(); renderBreeds(); show('breed');
+});
+function renderBreeds() {
+  const p = PROFILES[state.animal], ur = state.lang === 'ur';
+  $('#breedGrid').innerHTML = !p ? '' : p.breeds.map(b =>
+    `<button type="button" class="breed-card${state.breed === b.key ? ' selected' : ''}" data-breed="${b.key}" aria-pressed="${state.breed === b.key}">
+      <span class="breed-names"><strong lang="${ur ? 'ur' : 'en'}">${esc(ur ? b.ur : b.en)}</strong><small lang="${ur ? 'en' : 'ur'}">${esc(ur ? b.en : b.ur)}</small></span>
+      <span class="divisor" dir="ltr">D ${b.d}</span>
+    </button>`).join('');
+}
+$('#breedGrid').addEventListener('click', e => {
+  const card = e.target.closest('[data-breed]'); if (!card) return;
+  state.breed = card.dataset.breed;
+  renderBreeds(); renderContext(); show('measure', { focus: false });
+  $('#girth').focus({ preventScroll: true });
+});
+function renderContext() {
+  const p = PROFILES[state.animal], b = findBreed(state.animal, state.breed);
+  $('#context').innerHTML = !p || !b ? '' :
+    `<span class="pill solid">${esc(p[state.lang])}</span><span class="pill">${esc(b[state.lang])}</span><span class="pill mono" dir="ltr">G² × L ÷ ${b.d}</span>`;
+}
+
+/* ---------- measurements ---------- */
+function showFieldErrors(errors) {
+  for (const key of ['girth', 'length']) {
+    const input = $('#' + key), msg = $(`#${key}Error`), code = errors[key];
+    input.setAttribute('aria-invalid', String(Boolean(code)));
+    msg.hidden = !code;
+    msg.textContent = code ? L(code, LIMITS[key]) : '';
+  }
+}
+$('#measureForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const values = { girth: $('#girth').value, length: $('#length').value };
+  const errors = validateMeasurements(values);
+  showFieldErrors(errors);
+  const firstBad = ['girth', 'length'].find(k => errors[k]);
+  if (firstBad) { $('#' + firstBad).focus(); return; }
+  const b = findBreed(state.animal, state.breed);
+  if (!b) { show('animal'); return; }
+  const g = Number(values.girth), l = Number(values.length);
+  const weight = Number(fmt(estimateWeight(state.animal, state.breed, g, l)));
+  state.result = {
+    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+    date: new Date().toISOString(), profile: { ...state.profile },
+    animalKey: state.animal, breedKey: b.key, animal: PROFILES[state.animal].en, breed: b.en, breedUr: b.ur,
+    tag: $('#tag').value.trim(), girth: g, length: l, density: b.d, weight
+  };
+  if (!saveRecord(state.result)) toast(L('storageOff'));
+  renderResult(); show('result');
+});
+for (const key of ['girth', 'length']) $('#' + key).addEventListener('input', () => {
+  if ($('#' + key).getAttribute('aria-invalid') === 'true') showFieldErrors({ ...validateMeasurements({ girth: $('#girth').value, length: $('#length').value }) });
+});
+
+/* ---------- result ---------- */
+function resultRows(r) {
+  const { maunds, meat } = deriveWeights(r.weight);
+  return [
+    [L('tradeWeight'), `<bdi dir="ltr">${fmt(maunds)}</bdi> ${esc(L('maunds'))}`, `${fmt(maunds)} ${L('maunds')}`],
+    [L('meat'), `<bdi dir="ltr">~${fmt(meat)} KG</bdi>`, `~${fmt(meat)} KG`],
+    [L('measurements'), `<bdi dir="ltr">${r.girth} cm × ${r.length} cm</bdi>`, `${r.girth} cm × ${r.length} cm`],
+    [L('tagShort'), `<bdi>${esc(r.tag || L('noTag'))}</bdi>`, r.tag || L('noTag')],
+    [L('farm'), `<bdi>${esc(r.profile?.farm)}</bdi>`, r.profile?.farm || ''],
+    [L('owner'), `<bdi>${esc(r.profile?.owner)}</bdi>`, r.profile?.owner || ''],
+    [L('city'), `<bdi>${esc(r.profile?.city)}</bdi>`, r.profile?.city || ''],
+    [L('mobile'), `<bdi dir="ltr">${esc(r.profile?.mobile)}</bdi>`, r.profile?.mobile || '']
+  ];
+}
+function renderResult() {
+  const r = state.result; if (!r) return;
+  $('#resultCard').innerHTML = `
+    <header class="report-head">
+      <img src="./assets/brand/kt-monogram-yellow.png" width="38" height="36" alt="">
+      <div><strong>${esc(L('report'))}</strong><span dir="ltr">${esc(fmtDate(r.date))}</span></div>
+    </header>
+    <div class="report-hero">
+      <span class="kicker">${esc(L('liveWeight'))}</span>
+      <p class="weight" dir="ltr"><span class="num">${fmt(r.weight)}</span><span class="kg">KG</span></p>
+      <p class="who">${esc(animalName(r))} <span aria-hidden="true">·</span> ${esc(breedName(r))}</p>
+    </div>
+    <dl class="report-rows">${resultRows(r).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>
+    <p class="report-note"><span dir="ltr">G² × L ÷ D · D = ${Number(r.density)}</span><span>${esc(L('estimation'))}</span></p>
+    <p class="report-credit" dir="ltr">${[BRAND.name, BRAND.site, ...BRAND.phones].map(t => `<span>${t}</span>`).join(' · ')}</p>`;
+}
+function resultText(r) {
+  const { maunds, meat } = deriveWeights(r.weight);
+  return [
+    `*${L('shareHeading')}*`, `(${BRAND.name} - ${BRAND.site})`, '',
+    `${L('farm')}: ${r.profile?.farm || ''}`, `${L('owner')}: ${r.profile?.owner || ''}`,
+    `${L('city')}: ${r.profile?.city || ''}`, `${L('mobile')}: ${r.profile?.mobile || ''}`,
+    `${L('tagShort')}: ${r.tag || L('noTag')}`, `${L('date')}: ${fmtDate(r.date)}`, '---',
+    `${L('animal')}: ${animalName(r)} (${breedName(r)})`,
+    `${L('girth')}: ${r.girth} cm`, `${L('length')}: ${r.length} cm`, '---',
+    `*${L('liveWeight')}: ${fmt(r.weight)} KG*`,
+    `${L('tradeWeight')}: ${fmt(maunds)} ${L('maunds')}`,
+    `${L('meat')}: ~${fmt(meat)} KG`, '',
+    `${L('formula')}: G² × L ÷ D (D=${r.density})`, L('estimation'),
+    '#LiveWeightCalculator #KhyberTraders #AnimalHealthPK'
+  ].join('\n');
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* fall through */ }
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.className = 'sr-only'; ta.setAttribute('readonly', '');
+  document.body.append(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch { ok = false; }
+  ta.remove(); return ok;
+}
+async function shareResult() {
+  const r = state.result; if (!r) return;
+  const text = resultText(r);
+  if (navigator.share) {
+    try { await navigator.share({ title: L('shareHeading'), text }); return; }
+    catch (e) { if (e?.name === 'AbortError') return; }
+  }
+  toast(await copyText(text) ? L('copied') : L('copyFailed'));
+}
+function shareWhatsApp() {
+  if (!state.result) return;
+  // A plain navigation is the most reliable way to open WhatsApp from an installed app on iOS.
+  location.href = 'https://wa.me/?text=' + encodeURIComponent(resultText(state.result));
+}
+function download(name, blob) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; a.hidden = true;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+// Stops a spreadsheet from treating typed text (e.g. "=A1") as a formula.
+const csvCell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replaceAll('"', '""') + '"'; };
+function exportCsv() {
+  const list = readHistory(); if (!list.length && state.result) list.push(state.result);
+  if (!list.length) return;
+  const head = ['Date', 'Farm', 'Owner', 'City', 'Mobile', 'Tag ID', 'Animal', 'Breed', 'Divisor (D)', 'Girth (cm)', 'Length (cm)', 'Live weight (kg)', 'Trade weight (maunds)', 'Meat estimate (kg)'];
+  const rows = list.map(r => { const { maunds, meat } = deriveWeights(r.weight); return [fmtDate(r.date), r.profile?.farm, r.profile?.owner, r.profile?.city, r.profile?.mobile, r.tag || '', r.animal, r.breed, r.density, r.girth, r.length, fmt(r.weight), fmt(maunds), fmt(meat)]; });
+  const body = '﻿' + [head, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n');
+  download('livestock-weights.csv', new Blob([body], { type: 'text/csv;charset=utf-8' }));
+  toast(L('csvSaved'));
+}
+
+/* ---------- image export (drawn on a canvas, shared as PNG) ---------- */
+async function buildImage(r) {
+  const ur = state.lang === 'ur', W = 1080, H = 1350, M = 72;
+  const URDU = '"Noto Nastaliq Urdu", Manrope';
+  const body = ur ? URDU : 'Manrope', display = ur ? URDU : 'Archivo';
+  const sample = ur ? 'وزن' : 'Weight';
+  await Promise.all([...(ur ? ['700 40px "Noto Nastaliq Urdu"', '400 40px "Noto Nastaliq Urdu"'] : []), '800 40px Archivo', '700 40px Manrope', '500 40px Manrope'].map(f => document.fonts.load(f, sample)));
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const start = ur ? W - M : M, end = ur ? M : W - M;
+  const text = (s, px, y, font, color, align) => { x.font = font; x.fillStyle = color; x.textAlign = align; x.direction = 'inherit'; x.fillText(s, px, y); };
+  const fit = (s, max) => { s = String(s ?? ''); if (x.measureText(s).width <= max) return s; while (s.length > 1 && x.measureText(s + '…').width > max) s = s.slice(0, -1); return s + '…'; };
+  c.dir = ur ? 'rtl' : 'ltr'; x.textBaseline = 'middle';
+
+  x.fillStyle = '#F6F3EA'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#000'; x.fillRect(0, 0, W, 230);
+  const logo = $('.brand img');
+  if (logo?.complete && logo.naturalWidth) { const lh = 104, lw = lh * logo.naturalWidth / logo.naturalHeight; x.drawImage(logo, ur ? W - M - lw : M, 63, lw, lh); }
+  const tx = ur ? W - M - 136 : M + 136;
+  text(L('report'), tx, ur ? 92 : 98, `800 ${ur ? 46 : 56}px ${display}`, '#fff', ur ? 'right' : 'left');
+  x.direction = 'ltr';
+  x.font = '700 28px Manrope'; x.fillStyle = '#FFF200'; x.textAlign = ur ? 'right' : 'left';
+  x.fillText(`${BRAND.name} · ${BRAND.site}`, tx, 160);
+
+  x.fillStyle = '#141414'; x.beginPath(); x.roundRect(M, 270, W - 2 * M, 370, 28); x.fill();
+  x.fillStyle = '#FFF200'; x.fillRect(ur ? W - M - 12 : M, 310, 12, 60);
+  const hx = ur ? W - M - 48 : M + 48;
+  text(L('liveWeight').toUpperCase(), hx, 340, `700 ${ur ? 30 : 28}px ${body}`, '#BDB8A9', ur ? 'right' : 'left');
+  x.direction = 'ltr'; x.font = '500 26px Manrope'; x.fillStyle = '#BDB8A9'; x.textAlign = ur ? 'left' : 'right';
+  x.fillText(fmtDate(r.date), ur ? M + 48 : W - M - 48, 340);
+  x.font = '800 176px Archivo'; x.textAlign = 'left'; x.fillStyle = '#FFF200';
+  const num = fmt(r.weight), nw = x.measureText(num).width;
+  x.fillText(num, M + 48, 470);
+  x.font = '800 64px Archivo'; x.fillStyle = '#fff'; x.fillText('KG', M + 48 + nw + 20, 500);
+  x.font = `700 ${ur ? 30 : 32}px ${body}`; x.direction = 'inherit';
+  text(fit(`${animalName(r)} · ${breedName(r)}`, W - 2 * M - 96), hx, 585, x.font, '#fff', ur ? 'right' : 'left');
+
+  const rows = resultRows(r).map(([k, , plain]) => [k, plain]);
+  let y = 700; const rh = 58;
+  for (const [k, v] of rows) {
+    text(k, start, y, `500 ${ur ? 24 : 27}px ${body}`, '#6B675C', ur ? 'right' : 'left');
+    x.font = `700 ${ur ? 26 : 29}px ${/[؀-ۿ]/.test(v) ? URDU : 'Manrope'}`;
+    x.direction = /[؀-ۿ]/.test(v) ? 'rtl' : 'ltr';
+    x.fillStyle = '#141414'; x.textAlign = ur ? 'left' : 'right';
+    x.fillText(fit(v, 560), end, y);
+    x.fillStyle = '#E7E3D8'; x.fillRect(M, y + rh / 2 - 1, W - 2 * M, 2);
+    y += rh;
+  }
+  x.direction = 'ltr'; x.font = '500 23px Manrope'; x.fillStyle = '#6B675C'; x.textAlign = ur ? 'right' : 'left';
+  x.fillText(`G² × L ÷ D · D = ${r.density}`, start, y + 18);
+  x.direction = 'inherit';
+  text(L('estimation'), end, y + 18, `500 ${ur ? 21 : 23}px ${body}`, '#6B675C', ur ? 'left' : 'right');
+
+  x.fillStyle = '#000'; x.fillRect(0, H - 110, W, 110);
+  x.fillStyle = '#FFF200'; x.fillRect(0, H - 110, W, 6);
+  x.direction = 'ltr'; x.font = '800 34px Archivo'; x.fillStyle = '#FFF200'; x.textAlign = 'left';
+  x.fillText(BRAND.site, M, H - 52);
+  x.font = '700 28px Manrope'; x.fillStyle = '#fff'; x.textAlign = 'right';
+  x.fillText(BRAND.phones.join('   ·   '), W - M, H - 52);
+  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), 'image/png'));
+}
+async function exportImage() {
+  const r = state.result; if (!r) return;
+  const btn = $('#imageBtn'); btn.disabled = true;
+  try {
+    const blob = await buildImage(r);
+    const file = new File([blob], 'livestock-weight.png', { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: L('shareHeading') }); return; }
+      catch (e) { if (e?.name === 'AbortError') return; }
+    }
+    download(file.name, blob); toast(L('imageSaved'));
+  } catch { toast(L('imageFailed')); }
+  finally { btn.disabled = false; }
+}
+
+$('#shareBtn').addEventListener('click', shareResult);
+$('#whatsappBtn').addEventListener('click', shareWhatsApp);
+$('#imageBtn').addEventListener('click', exportImage);
+$('#pdfBtn').addEventListener('click', () => window.print());
+$('#csvBtn').addEventListener('click', exportCsv);
+$('#newBtn').addEventListener('click', () => {
+  Object.assign(state, { animal: null, breed: null, result: null });
+  $('#measureForm').reset(); showFieldErrors({}); renderAnimals(); show('animal');
+});
+
+/* ---------- history ---------- */
+function renderHistory() {
+  const list = readHistory(), box = $('#historyList');
+  $('#clearHistory').hidden = !list.length;
+  box.innerHTML = !list.length ? `<p class="empty">${esc(L('noHistory'))}</p>` : list.map((r, i) =>
+    `<button type="button" class="history-row" data-index="${i}">
+      <span class="h-main"><strong>${esc(animalName(r))} · ${esc(breedName(r))}</strong>
+      <small dir="ltr">${esc(r.tag || '—')} · G ${r.girth} × L ${r.length} cm · ${esc(fmtDate(r.date))}</small></span>
+      <span class="h-weight" dir="ltr">${fmt(r.weight)} <i>KG</i></span>
+    </button>`).join('');
+}
+$('#historyList').addEventListener('click', e => {
+  const row = e.target.closest('[data-index]'); if (!row) return;
+  const r = readHistory()[Number(row.dataset.index)]; if (!r) return;
+  state.result = r; renderResult(); show('result');
+});
+$('#historyBtn').addEventListener('click', () => show('history'));
+$('#historyBack').addEventListener('click', () => show(state.returnTo));
+$('#clearHistory').addEventListener('click', () => {
+  if (!confirm(L('confirmClearHistory'))) return;
+  store.del('plw-history'); renderHistory(); toast(L('historyCleared'));
+});
+for (const b of $$('[data-go]')) b.addEventListener('click', () => show(b.dataset.go));
+
+/* ---------- start ---------- */
+fillProfile(); syncTheme(); applyLanguage();
+// A returning farmer goes straight to the animal choice.
+const first = state.profile ? 'animal' : 'profile';
+history.replaceState({ screen: first }, '');
+show(first, { push: false, focus: false });
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { /* offline mode simply stays off */ }));
+}

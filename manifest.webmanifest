@@ -1,2 +1,20 @@
-{"name":"Pakistan Livestock Weight","short_name":"Livestock Weight","start_url":"./","scope":"./","display":"standalone","background_color":"#f3f1ea","theme_color":"#123b32","description":"Field-friendly provisional livestock weight estimation tool for Pakistan.","icons":[{"src":"./assets/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
-
+{
+  "name": "Pakistan Livestock Weight Calculator",
+  "short_name": "Livestock Weight",
+  "description": "Estimate the live weight of cattle, buffalo, sheep and goats from two tape measurements. By Khyber Traders.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "en",
+  "dir": "auto",
+  "categories": ["utilities", "productivity"],
+  "background_color": "#F6F3EA",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

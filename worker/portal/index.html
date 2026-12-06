@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<title>Zinda Wazan Portal · Khyber Traders</title>
+<link rel="icon" href="./assets/kt-monogram-yellow.png">
+<link rel="stylesheet" href="./portal.css">
+<script type="module" src="./portal.js"></script>
+</head>
+<body>
+<header class="top">
+  <img src="./assets/kt-monogram-yellow.png" width="38" height="36" alt="">
+  <div><strong>Zinda Wazan Portal</strong><small>Khyber Traders · farmer data</small></div>
+  <button id="signOut" class="ghost" type="button" hidden>Sign out</button>
+</header>
+
+<main>
+  <p id="loading" class="note">Loading…</p>
+
+  <section id="setup" class="card" hidden>
+    <h1>Create your portal password</h1>
+    <p class="note">This is the first time the portal is opened. Choose a password of at least 10 characters. Only this password opens the farmer data.</p>
+    <form id="setupForm" novalidate>
+      <label for="newPw">New password</label>
+      <input id="newPw" type="password" autocomplete="new-password" minlength="10" required>
+      <label for="newPw2">Type it again</label>
+      <input id="newPw2" type="password" autocomplete="new-password" minlength="10" required>
+      <p class="error" id="setupError" role="alert" hidden></p>
+      <button class="primary" type="submit">Save password and open</button>
+    </form>
+  </section>
+
+  <section id="login" class="card" hidden>
+    <h1>Sign in</h1>
+    <form id="loginForm" novalidate>
+      <label for="pw">Portal password</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <p class="error" id="loginError" role="alert" hidden></p>
+      <button class="primary" type="submit">Open portal</button>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <section class="tiles" id="tiles" aria-label="Summary"></section>
+    <section class="card split">
+      <div><h2>By animal</h2><ul id="byAnimal" class="bars"></ul></div>
+      <div><h2>Top cities</h2><ul id="byCity" class="bars"></ul></div>
+    </section>
+
+    <nav class="tabs" aria-label="Data">
+      <button type="button" data-tab="farmers" aria-pressed="true">Farmers</button>
+      <button type="button" data-tab="calcs" aria-pressed="false">Calculations</button>
+      <button type="button" data-tab="guests" aria-pressed="false">Guests</button>
+    </nav>
+
+    <section class="card">
+      <form id="searchForm" class="search" role="search">
+        <input id="q" type="search" placeholder="Search farm, owner, mobile or city" aria-label="Search farmers">
+        <button class="dark" type="submit">Search</button>
+      </form>
+      <p id="filterNote" class="filter" hidden><span></span><button type="button" class="ghost dark-text" id="clearFilter">Show all</button></p>
+      <div id="list" class="list"></div>
+      <button id="more" class="ghost dark-text wide" type="button" hidden>Show more</button>
+    </section>
+
+    <section class="card">
+      <h2>Download for Excel</h2>
+      <div class="row">
+        <a class="btn" href="/admin/export/farmers.csv">Farmers list</a>
+        <a class="btn" href="/admin/export/calcs.csv">All calculations</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Change password</h2>
+      <form id="pwForm" novalidate>
+        <label for="chPw">New password (10 characters or more)</label>
+        <input id="chPw" type="password" autocomplete="new-password" minlength="10" required>
+        <p class="error" id="pwError" role="alert" hidden></p>
+        <button class="dark" type="submit">Change password</button>
+      </form>
+    </section>
+  </div>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

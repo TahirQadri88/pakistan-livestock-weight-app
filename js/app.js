@@ -1,4 +1,5 @@
 import { PROFILES, ANIMALS, LIMITS, findBreed, estimateWeight, deriveWeights, validateMeasurements } from './estimator.js';
+import { send, flush, uuid } from './sync.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -19,7 +20,10 @@ const TEXT = {
   en: {
     skip: 'Skip to calculator', appName: 'Livestock Weight', history: 'Saved weights', theme: 'Dark mode',
     stepProfile: 'Profile', stepAnimal: 'Animal', stepMeasure: 'Measure', stepResult: 'Result',
-    profileTitle: 'Your farm', profileIntro: 'These details appear on your weight report. They are saved only on this phone.',
+    profileTitle: 'Your farm', profileIntro: 'Sign up free. These details appear on your weight report and are saved with Khyber Traders.',
+    guestStart: 'Try as a guest (2 free weights)', guestOver: 'Your 2 free guest weights are used. Sign up free to keep weighing.',
+    guestTitle: 'Guest mode', guestUsed: '{n} of {max} free weights used.', guestLock: 'Sign up free to unlock unlimited weights, saved history, WhatsApp sharing, picture, PDF and Excel file.',
+    signUp: 'Sign up free', guestHistory: 'Saved weights are for signed-up farmers. Sign up free to keep every result here.',
     farm: 'Farm name', owner: 'Owner name', mobile: 'Mobile number', city: 'City', start: 'Start',
     clearAll: 'Clear all saved data', profileError: 'Please fill in all four farm details.',
     confirmClearAll: 'Clear your saved farm details and all saved weights?',
@@ -48,7 +52,10 @@ const TEXT = {
   ur: {
     skip: 'کیلکولیٹر پر جائیں', appName: 'مویشی کا وزن', history: 'محفوظ وزن', theme: 'ڈارک موڈ',
     stepProfile: 'پروفائل', stepAnimal: 'جانور', stepMeasure: 'ناپ', stepResult: 'نتیجہ',
-    profileTitle: 'آپ کا فارم', profileIntro: 'یہ معلومات وزن کی رپورٹ پر آئیں گی۔ یہ صرف اسی فون میں محفوظ رہتی ہیں۔',
+    profileTitle: 'آپ کا فارم', profileIntro: 'مفت سائن اپ کریں۔ یہ معلومات وزن کی رپورٹ پر آئیں گی اور خیبر ٹریڈرز کے پاس محفوظ ہوں گی۔',
+    guestStart: 'مہمان کے طور پر آزمائیں (2 مفت وزن)', guestOver: 'آپ کے 2 مفت وزن استعمال ہو چکے ہیں۔ مزید وزن کے لیے مفت سائن اپ کریں۔',
+    guestTitle: 'مہمان موڈ', guestUsed: '{max} میں سے {n} مفت وزن استعمال ہو چکے۔', guestLock: 'لامحدود وزن، محفوظ ریکارڈ، واٹس ایپ شیئر، تصویر، پی ڈی ایف اور ایکسل فائل کے لیے مفت سائن اپ کریں۔',
+    signUp: 'مفت سائن اپ کریں', guestHistory: 'محفوظ وزن صرف سائن اپ کرنے والے فارمرز کے لیے ہیں۔ ہر نتیجہ یہاں رکھنے کے لیے مفت سائن اپ کریں۔',
     farm: 'فارم کا نام', owner: 'مالک کا نام', mobile: 'موبائل نمبر', city: 'شہر', start: 'شروع کریں',
     clearAll: 'تمام محفوظ ڈیٹا صاف کریں', profileError: 'براہ کرم فارم کی چاروں معلومات مکمل کریں۔',
     confirmClearAll: 'فارم کی معلومات اور تمام محفوظ وزن صاف کر دیں؟',
@@ -89,9 +96,13 @@ const BRAND = { name: 'Khyber Traders', site: 'AnimalHealth.PK', phones: ['0335 
 const state = {
   lang: document.documentElement.lang === 'ur' ? 'ur' : 'en',
   profile: store.get('plw-profile'),
+  guest: { on: false, used: 0, ...store.get('plw-guest') },
   animal: null, breed: null, result: null,
   screen: null, returnTo: 'animal'
 };
+const GUEST_LIMIT = 2;
+const isGuest = () => !state.profile && state.guest.on;
+const guestLeft = () => Math.max(0, GUEST_LIMIT - (Number(state.guest.used) || 0));
 const L = (k, vars) => { let s = TEXT[state.lang][k] ?? TEXT.en[k] ?? k; if (vars) for (const [n, v] of Object.entries(vars)) s = s.replace(`{${n}}`, v); return s; };
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => Number(n).toFixed(2);
@@ -113,10 +124,11 @@ function toast(msg) {
 const STEP_OF = { profile: 'profile', animal: 'animal', breed: 'animal', measure: 'measure', result: 'result' };
 const STEP_ORDER = ['profile', 'animal', 'measure', 'result'];
 function reachable(screen) {
+  if (!state.profile && ['animal', 'breed', 'measure'].includes(screen) && (!state.guest.on || !guestLeft())) return 'profile';
   if (screen === 'breed') return state.animal ? screen : 'animal';
   if (screen === 'measure') return findBreed(state.animal, state.breed) ? screen : 'animal';
   if (screen === 'result') return state.result ? screen : 'animal';
-  if (screen !== 'profile' && screen !== 'history' && !state.profile) return 'profile';
+  if (screen === 'result' && !state.profile && !state.guest.on) return 'profile';
   return screen;
 }
 function show(screen, { push = true, focus = true } = {}) {
@@ -131,11 +143,27 @@ function show(screen, { push = true, focus = true } = {}) {
     if (idx === i) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
   });
   if (screen === 'history') renderHistory();
+  if (screen === 'profile') refreshGuest();
   if (push) history.pushState({ screen }, '');
   window.scrollTo(0, 0);
   if (focus) $(`[data-screen="${screen}"] h1`)?.focus({ preventScroll: true });
 }
 window.addEventListener('popstate', e => show(e.state?.screen || (state.profile ? 'animal' : 'profile'), { push: false }));
+
+/* ---------- guest mode ---------- */
+// A visitor may try two weights without signing up. Sharing, exports and history stay locked
+// until the farm details are filled in. The count is kept on the phone only.
+function refreshGuest() {
+  const guest = isGuest(), over = !state.profile && !guestLeft();
+  $('#guestBtn').hidden = Boolean(state.profile) || over;
+  $('#guestNote').hidden = !over; $('#clearAll').hidden = !state.profile;
+  $('#guestLock').hidden = !guest;
+  for (const id of ['shareBtn', 'whatsappBtn', 'imageBtn', 'pdfBtn', 'csvBtn']) $('#' + id).hidden = guest;
+  $('#newBtn').hidden = guest && !guestLeft();
+  $('#guestUsed').textContent = L('guestUsed', { n: GUEST_LIMIT - guestLeft(), max: GUEST_LIMIT });
+  $('#editProfileLabel').textContent = L(state.profile ? 'editProfile' : 'signUp');
+  document.body.classList.toggle('guest', guest);
+}
 
 /* ---------- language & theme ---------- */
 function applyLanguage() {
@@ -148,7 +176,7 @@ function applyLanguage() {
   lb.firstElementChild.textContent = ur ? 'English' : 'اردو';
   lb.firstElementChild.lang = ur ? 'en' : 'ur';
   $('#steps').setAttribute('aria-label', ur ? 'پیش رفت' : 'Progress');
-  renderAnimals(); renderBreeds(); renderContext();
+  renderAnimals(); renderBreeds(); renderContext(); refreshGuest();
   if (state.result) renderResult();
   if (state.screen === 'history') renderHistory();
 }
@@ -171,13 +199,24 @@ $('#profileForm').addEventListener('submit', e => {
   const err = $('#profileError');
   if (missing.length) { err.textContent = L('profileError'); err.hidden = false; $('#' + missing[0]).focus(); return; }
   err.hidden = true;
-  state.profile = p;
+  state.profile = p; state.guest.on = false; store.set('plw-guest', state.guest);
   if (!store.set('plw-profile', p)) toast(L('storageOff'));
-  show('animal');
+  syncFarmer();
+  // A guest who signs up keeps the weight they just calculated.
+  if (state.result && !state.result.profile?.farm) { state.result.profile = { ...p }; saveRecord(state.result); renderResult(); refreshGuest(); show('result'); return; }
+  refreshGuest(); show('animal');
 });
+function syncFarmer() {
+  if (!state.profile) return;
+  let id = store.get('plw-id'); if (!id) { id = uuid(); store.set('plw-id', id); }
+  const body = { id, ...state.profile, lang: state.lang }, mark = JSON.stringify(body);
+  if (store.get('plw-sent') === mark) return;
+  send('/v1/farmer', body); store.set('plw-sent', mark);
+}
+$('#guestBtn').addEventListener('click', () => { state.guest.on = true; store.set('plw-guest', state.guest); refreshGuest(); show('animal'); });
 $('#clearAll').addEventListener('click', () => {
   if (!confirm(L('confirmClearAll'))) return;
-  store.del('plw-profile'); store.del('plw-history');
+  store.del('plw-profile'); store.del('plw-history'); store.del('plw-sent');
   Object.assign(state, { profile: null, animal: null, breed: null, result: null });
   fillProfile(); $('#measureForm').reset(); renderAnimals();
   show('profile');
@@ -249,13 +288,16 @@ $('#measureForm').addEventListener('submit', e => {
   const g = Number(values.girth), l = Number(values.length);
   const weight = Number(fmt(estimateWeight(state.animal, state.breed, g, l)));
   state.result = {
-    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+    id: uuid(),
     date: new Date().toISOString(), profile: { ...state.profile },
     animalKey: state.animal, breedKey: b.key, animal: PROFILES[state.animal].en, breed: b.en, breedUr: b.ur,
     tag: $('#tag').value.trim(), girth: g, length: l, density: b.d, weight
   };
-  if (!saveRecord(state.result)) toast(L('storageOff'));
-  renderResult(); show('result');
+  const r = state.result;
+  if (isGuest()) { state.guest.used = (Number(state.guest.used) || 0) + 1; store.set('plw-guest', state.guest); }
+  else if (!saveRecord(r)) toast(L('storageOff'));
+  send('/v1/calc', { id: r.id, farmerId: state.profile ? store.get('plw-id') : null, animal: r.animalKey, breed: r.breedKey, girth: g, length: l, tag: r.tag, at: r.date });
+  renderResult(); refreshGuest(); show('result');
 });
 for (const key of ['girth', 'length']) $('#' + key).addEventListener('input', () => {
   if ($('#' + key).getAttribute('aria-invalid') === 'true') showFieldErrors({ ...validateMeasurements({ girth: $('#girth').value, length: $('#length').value }) });
@@ -273,7 +315,7 @@ function resultRows(r) {
     [L('owner'), `<bdi>${esc(r.profile?.owner)}</bdi>`, r.profile?.owner || ''],
     [L('city'), `<bdi>${esc(r.profile?.city)}</bdi>`, r.profile?.city || ''],
     [L('mobile'), `<bdi dir="ltr">${esc(r.profile?.mobile)}</bdi>`, r.profile?.mobile || '']
-  ];
+  ].slice(0, r.profile?.farm ? 8 : 4);
 }
 function renderResult() {
   const r = state.result; if (!r) return;
@@ -438,7 +480,7 @@ $('#newBtn').addEventListener('click', () => {
 function renderHistory() {
   const list = readHistory(), box = $('#historyList');
   $('#clearHistory').hidden = !list.length;
-  box.innerHTML = !list.length ? `<p class="empty">${esc(L('noHistory'))}</p>` : list.map((r, i) =>
+  box.innerHTML = !list.length ? `<p class="empty">${esc(L(state.profile ? 'noHistory' : 'guestHistory'))}</p>` : list.map((r, i) =>
     `<button type="button" class="history-row" data-index="${i}">
       <span class="h-main"><strong>${esc(animalName(r))} · ${esc(breedName(r))}</strong>
       <small dir="ltr">${esc(r.tag || '—')} · G ${r.girth} × L ${r.length} cm · ${esc(fmtDate(r.date))}</small></span>
@@ -459,7 +501,7 @@ $('#clearHistory').addEventListener('click', () => {
 for (const b of $$('[data-go]')) b.addEventListener('click', () => show(b.dataset.go));
 
 /* ---------- start ---------- */
-fillProfile(); syncTheme(); applyLanguage();
+fillProfile(); syncTheme(); applyLanguage(); syncFarmer(); flush();
 // A returning farmer goes straight to the animal choice.
 const first = state.profile ? 'animal' : 'profile';
 history.replaceState({ screen: first }, '');

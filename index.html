@@ -35,6 +35,7 @@
   <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5.5-5 4 3.5 2.5-2 4 3.5"/></symbol>
   <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></symbol>
   <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 10h18M3 15h18M10 4v16"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h3.5l1.5 4.5-2 1.5a12 12 0 0 0 6 6l1.5-2 4.5 1.5V19a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></symbol>
   <symbol id="i-tape" viewBox="0 0 24 24"><circle cx="9" cy="10" r="6"/><circle cx="9" cy="10" r="2"/><path d="M9 16h12v4H9a6 6 0 0 1-6-6"/><path d="M14 16v2M18 16v2"/></symbol>
@@ -78,6 +79,8 @@
         <div class="field"><label for="city" data-i18n="city">City</label><input id="city" name="city" required maxlength="60" autocomplete="address-level2" enterkeyhint="done"></div>
         <p id="profileError" class="error" role="alert" hidden></p>
         <button class="btn primary" type="submit"><span data-i18n="start">Start</span><svg class="dir"><use href="#i-arrow"/></svg></button>
+        <p id="guestNote" class="guest-note" role="status" data-i18n="guestOver" hidden>Your 2 free guest weights are used. Sign up free to keep weighing.</p>
+        <button id="guestBtn" class="btn outline" type="button" data-i18n="guestStart">Try as a guest (2 free weights)</button>
         <button id="clearAll" class="btn text danger" type="button" data-i18n="clearAll">Clear all saved data</button>
       </form>
     </section>
@@ -85,7 +88,7 @@
     <section class="screen" data-screen="animal" aria-labelledby="animalTitle" hidden>
       <h1 id="animalTitle" tabindex="-1" data-i18n="animalTitle">Choose the animal</h1>
       <div id="animalGrid" class="animal-grid"></div>
-      <button class="btn text back" type="button" data-go="profile"><svg class="dir"><use href="#i-back"/></svg><span data-i18n="editProfile">Edit farm details</span></button>
+      <button class="btn text back" type="button" data-go="profile"><svg class="dir"><use href="#i-back"/></svg><span id="editProfileLabel" data-i18n="editProfile">Edit farm details</span></button>
     </section>
 
     <section class="screen" data-screen="breed" aria-labelledby="breedTitle" hidden>
@@ -132,6 +135,12 @@
     <section class="screen" data-screen="result" aria-labelledby="resultTitle" hidden>
       <h1 id="resultTitle" tabindex="-1" class="sr-only" data-i18n="resultTitle">Weight result</h1>
       <article id="resultCard" class="report"></article>
+      <aside id="guestLock" class="guest-lock" hidden>
+        <svg aria-hidden="true"><use href="#i-lock"/></svg>
+        <div><strong data-i18n="guestTitle">Guest mode</strong><span id="guestUsed"></span>
+        <p data-i18n="guestLock">Sign up free to unlock unlimited weights, saved history, WhatsApp sharing, picture, PDF and Excel file.</p></div>
+        <button class="btn primary" type="button" data-go="profile"><span data-i18n="signUp">Sign up free</span><svg class="dir"><use href="#i-arrow"/></svg></button>
+      </aside>
       <div class="actions">
         <button id="shareBtn" class="btn primary wide" type="button"><svg><use href="#i-share"/></svg><span data-i18n="share">Share result</span></button>
         <button id="whatsappBtn" class="btn dark" type="button"><svg><use href="#i-chat"/></svg><span data-i18n="whatsapp">WhatsApp</span></button>

@@ -273,3 +273,9 @@ One page, one stylesheet, three scripts. Do not add "fix" layers on top; change 
 - `js/theme.js` — applies saved theme and language before first paint.
 - `sw.js` — offline cache; the deploy workflow stamps the commit id into it.
 - `tests/estimator.test.mjs` — run `node --test`. The deploy workflow runs it and will not publish if it fails.
+
+## Guest mode and backend (Dec 2026)
+
+- A visitor can press "Try as a guest" on the first screen and calculate 2 weights without signing up. Guests see the weight, maunds and meat estimate; sharing, picture, PDF, Excel and saved history stay locked behind "Sign up free" (the farm details form). The count is kept on the phone (`plw-guest`).
+- Signing up and every calculation are sent to the Cloudflare backend in `worker/` (see `worker/README.md`). They are queued on the phone first (`plw-outbox`), so the app still works offline. Sending is off while `API` in `js/sync.js` is empty.
+- The first screen tells the farmer that the details are saved with Khyber Traders.

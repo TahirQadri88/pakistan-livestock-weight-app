@@ -1,7 +1,7 @@
 // Sends farmer sign-ups and weight calculations to the Khyber Traders backend
 // (worker/ in this repository). Everything is queued on the phone first, so a
 // weak or missing connection never blocks the farmer: the queue is sent later.
-export const API = '';   // filled in when the backend is deployed; empty = sending is off
+export const API = 'https://zinda-wazan.animalhealthpk.workers.dev';   // the Cloudflare Worker in worker/; empty = sending is off
 
 const KEY = 'plw-outbox', MAX = 40;
 const read = () => { try { const a = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(a) ? a : []; } catch { return []; } };

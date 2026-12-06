@@ -7,6 +7,7 @@
 // The weight is always recalculated here from the shared estimator, so a row in the
 // database can never disagree with the app's formula.
 import { PROFILES, LIMITS, findBreed, estimateWeight } from '../../js/estimator.js';
+import { FILES } from './portal-files.js';
 
 const WORKER_VERSION = '1.0.0';
 
@@ -244,6 +245,18 @@ async function adminApi(req, env, url) {
   return fail(404, 'not-found');
 }
 
+// The portal pages, packed into src/portal-files.js by build-portal.mjs.
+const PORTAL_HEADERS = {
+  'content-security-policy': "default-src 'self'; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex, nofollow', 'cache-control': 'no-cache'
+};
+function portalFile(req, path) {
+  const file = FILES[path === '/' ? '/index.html' : path];
+  if (!file || (req.method !== 'GET' && req.method !== 'HEAD')) return fail(404, 'not-found');
+  const bytes = Uint8Array.from(atob(file[1]), c => c.charCodeAt(0));
+  return new Response(req.method === 'HEAD' ? null : bytes, { headers: { 'content-type': file[0], ...PORTAL_HEADERS } });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -251,7 +264,7 @@ export default {
       if (url.pathname === '/v1/farmer' || url.pathname === '/v1/calc') return await publicApi(req, env, url.pathname);
       if (url.pathname.startsWith('/admin/')) return await adminApi(req, env, url);
       if (url.pathname === '/v1/health') return json({ ok: true, version: WORKER_VERSION });
-      return env.ASSETS ? env.ASSETS.fetch(req) : fail(404, 'not-found');
+      return portalFile(req, url.pathname);
     } catch (e) {
       console.error(e?.stack || String(e));
       return fail(500, 'server');

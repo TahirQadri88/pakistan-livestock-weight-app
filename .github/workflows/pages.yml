@@ -2,7 +2,7 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main, app-redesign-v1, app-redesign-v2]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -11,7 +11,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages-${{ github.ref_name }}
+  group: pages
   cancel-in-progress: true
 
 jobs:
@@ -23,39 +23,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # The calculation must be proven correct before anything goes live.
+      - name: Test the calculation
+        run: node --test
+
       - uses: actions/configure-pages@v5
 
-      - name: Prepare production build
-        env:
-          BUILD_SHA: ${{ github.sha }}
+      # Only the app itself is published. The commit id is stamped into the
+      # service worker so every release replaces the old offline copy.
+      - name: Build site
         run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          p = Path('index.html')
-          s = p.read_text(encoding='utf-8')
-          v = os.environ['BUILD_SHA']
-          css = ['./css/production-ui.css', './css/qa-share-fix.css']
-          js = ['./js/production-ui.js', './js/qa-share-fix.js']
-          for path in css:
-              tag = f'<link rel="stylesheet" href="{path}?v={v}">'
-              if path not in s:
-                  s = s.replace('</head>', f'  {tag}\n</head>')
-          for path in js:
-              tag = f'<script src="{path}?v={v}"></script>'
-              if path not in s:
-                  s = s.replace('</body>', f'  {tag}\n</body>')
-          p.write_text(s, encoding='utf-8')
-          PY
+          mkdir _site
+          cp -r index.html manifest.webmanifest sw.js robots.txt sitemap.xml css js assets _site/
+          sed -i "s/const BUILD = 'dev';/const BUILD = '${GITHUB_SHA::12}';/" _site/sw.js
+          grep -q "const BUILD = '${GITHUB_SHA::12}';" _site/sw.js
 
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
-          name: github-pages
+          path: _site
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-        with:
-          artifact_name: github-pages

@@ -22,6 +22,12 @@ const TEXT = {
     stepProfile: 'Profile', stepAnimal: 'Animal', stepMeasure: 'Measure', stepResult: 'Result',
     profileTitle: 'Your farm', profileIntro: 'Sign up free. These details appear on your weight report and are saved with Khyber Traders.',
     guestStart: 'Try as a guest (2 free weights)', guestOver: 'Your 2 free guest weights are used. Sign up free to keep weighing.',
+    welcomeTitle: 'Welcome', welcomeIntro: 'Find the live weight of your animal with only a measuring tape.',
+    chooseLang: 'Choose your language', chooseStart: 'How do you want to start?', tileBest: 'Best choice',
+    tileRegister: 'Register free', tileRegisterGo: 'Register now', tileGuest: 'Use as a guest', tileGuestGo: 'Try now',
+    benefit1: 'Unlimited weights', benefit2: 'Saved history of every animal', benefit3: 'Share the report on WhatsApp',
+    benefit4: 'Save as picture, PDF or Excel file', benefit5: 'Animal health tips from Khyber Traders',
+    guestPoint1: 'Only 2 free weights', guestPoint2: 'No history, sharing or files',
     guestTitle: 'Guest mode', guestUsed: '{n} of {max} free weights used.', guestLock: 'Sign up free to unlock unlimited weights, saved history, WhatsApp sharing, picture, PDF and Excel file.',
     signUp: 'Sign up free', contactOk: 'Khyber Traders may contact me on WhatsApp or by phone with animal health tips and offers.',
     promoTitle: 'Need medicine, vaccine or feed supplement for this animal?', promoText: 'Khyber Traders supplies veterinary medicines for cattle, buffalo, sheep and goats across Pakistan.',
@@ -56,6 +62,12 @@ const TEXT = {
     stepProfile: 'پروفائل', stepAnimal: 'جانور', stepMeasure: 'ناپ', stepResult: 'نتیجہ',
     profileTitle: 'آپ کا فارم', profileIntro: 'مفت سائن اپ کریں۔ یہ معلومات وزن کی رپورٹ پر آئیں گی اور خیبر ٹریڈرز کے پاس محفوظ ہوں گی۔',
     guestStart: 'مہمان کے طور پر آزمائیں (2 مفت وزن)', guestOver: 'آپ کے 2 مفت وزن استعمال ہو چکے ہیں۔ مزید وزن کے لیے مفت سائن اپ کریں۔',
+    welcomeTitle: 'خوش آمدید', welcomeIntro: 'صرف فیتے کی ناپ سے اپنے جانور کا زندہ وزن معلوم کریں۔',
+    chooseLang: 'اپنی زبان چنیں', chooseStart: 'آپ کیسے شروع کرنا چاہتے ہیں؟', tileBest: 'بہترین انتخاب',
+    tileRegister: 'مفت رجسٹر کریں', tileRegisterGo: 'ابھی رجسٹر کریں', tileGuest: 'بطور مہمان استعمال کریں', tileGuestGo: 'ابھی آزمائیں',
+    benefit1: 'لامحدود وزن', benefit2: 'ہر جانور کا محفوظ ریکارڈ', benefit3: 'رپورٹ واٹس ایپ پر شیئر کریں',
+    benefit4: 'تصویر، پی ڈی ایف یا ایکسل فائل محفوظ کریں', benefit5: 'خیبر ٹریڈرز کی طرف سے جانوروں کی صحت کے مشورے',
+    guestPoint1: 'صرف 2 مفت وزن', guestPoint2: 'ریکارڈ، شیئر اور فائلیں نہیں',
     guestTitle: 'مہمان موڈ', guestUsed: '{max} میں سے {n} مفت وزن استعمال ہو چکے۔', guestLock: 'لامحدود وزن، محفوظ ریکارڈ، واٹس ایپ شیئر، تصویر، پی ڈی ایف اور ایکسل فائل کے لیے مفت سائن اپ کریں۔',
     signUp: 'مفت سائن اپ کریں', contactOk: 'خیبر ٹریڈرز مجھ سے واٹس ایپ یا فون پر جانوروں کی صحت کے مشورے اور آفرز کے لیے رابطہ کر سکتا ہے۔',
     promoTitle: 'اس جانور کے لیے دوا، ویکسین یا فیڈ سپلیمنٹ چاہیے؟', promoText: 'خیبر ٹریڈرز پورے پاکستان میں گائے، بھینس، بھیڑ اور بکری کی ویٹرنری ادویات فراہم کرتا ہے۔',
@@ -150,7 +162,7 @@ function show(screen, { push = true, focus = true } = {}) {
   if (screen === 'profile') refreshGuest();
   if (push) history.pushState({ screen }, '');
   window.scrollTo(0, 0);
-  if (focus) $(`[data-screen="${screen}"] h1`)?.focus({ preventScroll: true });
+  if (focus) [...$$(`[data-screen="${screen}"] h1`)].find(h => h.offsetParent)?.focus({ preventScroll: true });
 }
 window.addEventListener('popstate', e => show(e.state?.screen || (state.profile ? 'animal' : 'profile'), { push: false }));
 
@@ -161,6 +173,11 @@ function refreshGuest() {
   const guest = isGuest(), over = !state.profile && !guestLeft();
   $('#guestBtn').hidden = Boolean(state.profile) || over;
   $('#guestNote').hidden = !over; $('#clearAll').hidden = !state.profile;
+  // First visit: the welcome tiles. The sign-up form opens from the Register tile.
+  const welcome = !state.profile && !state.signupOpen;
+  $('#welcome').hidden = !welcome; $('#signup').hidden = welcome;
+  $('#guestTile').hidden = over; $('#welcomeOver').hidden = !over;
+  for (const b of $$('.lang-tile')) b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang));
   $('#guestLock').hidden = !guest;
   for (const id of ['shareBtn', 'whatsappBtn', 'imageBtn', 'pdfBtn', 'csvBtn']) $('#' + id).hidden = guest;
   $('#newBtn').hidden = guest && !guestLeft();
@@ -218,12 +235,15 @@ function syncFarmer() {
   if (store.get('plw-sent') === mark) return;
   send('/v1/farmer', body); store.set('plw-sent', mark);
 }
+for (const b of $$('.lang-tile')) b.addEventListener('click', () => { state.lang = b.dataset.lang; store.set('plw-lang', state.lang); applyLanguage(); });
+$('#registerTile').addEventListener('click', () => { state.signupOpen = true; show('profile', { push: false }); });
+$('#guestTile').addEventListener('click', () => $('#guestBtn').click());
 $('#guestBtn').addEventListener('click', () => { state.guest.on = true; store.set('plw-guest', state.guest); refreshGuest(); show('animal'); });
 $('#clearAll').addEventListener('click', () => {
   if (!confirm(L('confirmClearAll'))) return;
   store.del('plw-profile'); store.del('plw-history'); store.del('plw-sent');
   Object.assign(state, { profile: null, animal: null, breed: null, result: null });
-  fillProfile(); $('#measureForm').reset(); renderAnimals();
+  state.signupOpen = false; fillProfile(); $('#measureForm').reset(); renderAnimals();
   show('profile');
 });
 
@@ -503,7 +523,7 @@ $('#clearHistory').addEventListener('click', () => {
   if (!confirm(L('confirmClearHistory'))) return;
   store.del('plw-history'); renderHistory(); toast(L('historyCleared'));
 });
-for (const b of $$('[data-go]')) b.addEventListener('click', () => show(b.dataset.go));
+for (const b of $$('[data-go]')) b.addEventListener('click', () => { if (b.dataset.go === 'profile') state.signupOpen = true; show(b.dataset.go); });
 
 /* ---------- start ---------- */
 fillProfile(); syncTheme(); applyLanguage(); syncFarmer(); flush();

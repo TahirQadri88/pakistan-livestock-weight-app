@@ -70,6 +70,40 @@
 
   <main id="main">
     <section class="screen" data-screen="profile" aria-labelledby="profileTitle">
+      <div id="welcome">
+        <h1 id="welcomeTitle" tabindex="-1" data-i18n="welcomeTitle">Welcome</h1>
+        <p class="lead" data-i18n="welcomeIntro">Find the live weight of your animal with only a measuring tape.</p>
+        <h2 class="tile-head" data-i18n="chooseLang">Choose your language</h2>
+        <div class="lang-tiles">
+          <button class="tile lang-tile" type="button" data-lang="en" aria-pressed="true"><strong lang="en">English</strong></button>
+          <button class="tile lang-tile" type="button" data-lang="ur" aria-pressed="false"><strong lang="ur">اردو</strong></button>
+        </div>
+        <h2 class="tile-head" data-i18n="chooseStart">How do you want to start?</h2>
+        <div class="start-tiles">
+          <button id="registerTile" class="tile start-tile best" type="button">
+            <span class="tile-tag" data-i18n="tileBest">Best choice</span>
+            <strong data-i18n="tileRegister">Register free</strong>
+            <ul>
+              <li data-i18n="benefit1">Unlimited weights</li>
+              <li data-i18n="benefit2">Saved history of every animal</li>
+              <li data-i18n="benefit3">Share the report on WhatsApp</li>
+              <li data-i18n="benefit4">Save as picture, PDF or Excel file</li>
+              <li data-i18n="benefit5">Animal health tips from Khyber Traders</li>
+            </ul>
+            <span class="tile-go"><span data-i18n="tileRegisterGo">Register now</span><svg class="dir"><use href="#i-arrow"/></svg></span>
+          </button>
+          <button id="guestTile" class="tile start-tile" type="button">
+            <strong data-i18n="tileGuest">Use as a guest</strong>
+            <ul class="plain">
+              <li data-i18n="guestPoint1">Only 2 free weights</li>
+              <li data-i18n="guestPoint2">No history, sharing or files</li>
+            </ul>
+            <span class="tile-go"><span data-i18n="tileGuestGo">Try now</span><svg class="dir"><use href="#i-arrow"/></svg></span>
+          </button>
+        </div>
+        <p id="welcomeOver" class="guest-note" role="status" data-i18n="guestOver" hidden>Your 2 free guest weights are used. Sign up free to keep weighing.</p>
+      </div>
+      <div id="signup" hidden>
       <h1 id="profileTitle" tabindex="-1" data-i18n="profileTitle">Your farm</h1>
       <p class="lead" data-i18n="profileIntro">Sign up free. These details appear on your weight report and are saved with Khyber Traders.</p>
       <form id="profileForm" class="fields" novalidate>
@@ -84,6 +118,7 @@
         <button id="guestBtn" class="btn outline" type="button" data-i18n="guestStart">Try as a guest (2 free weights)</button>
         <button id="clearAll" class="btn text danger" type="button" data-i18n="clearAll">Clear all saved data</button>
       </form>
+      </div>
     </section>
 
     <section class="screen" data-screen="animal" aria-labelledby="animalTitle" hidden>

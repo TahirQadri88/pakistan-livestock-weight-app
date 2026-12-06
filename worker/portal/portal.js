@@ -34,7 +34,9 @@ function showOnly(id) {
 function formError(id, msg) { const el = $(id); el.textContent = msg || ''; el.hidden = !msg; }
 
 /* ---------- data ---------- */
-const view = { tab: 'farmers', q: '', farmer: null, page: 0 };
+const view = { tab: 'farmers', q: '', animal: '', ok: false, farmer: null, page: 0 };
+// 0300 1234567 -> 923001234567, the form wa.me links need.
+const waNumber = m => { const d = String(m).replace(/\D/g, ''); return d.startsWith('0') ? '92' + d.slice(1) : d; };
 
 function bars(el, rows, label) {
   const max = Math.max(1, ...rows.map(r => r.n));
@@ -52,7 +54,9 @@ async function loadSummary() {
 const farmerRow = r => `<div class="item">
   <div><strong>${esc(r.farm)}</strong><small>${esc(r.owner)} · ${esc(r.city)} · joined ${esc(when(r.created_at))}</small></div>
   <span class="badge">${Number(r.calcs) || 0} weights</span>
+  <small class="full">${r.contact_ok ? 'Agreed to be contacted' : 'Did not agree to offers'}${r.animals ? ' · ' + esc(r.animals.split(',').map(a => ANIMAL[a] || a).join(', ')) : ''}</small>
   <div class="acts"><a class="btn" href="tel:${esc(r.mobile.replace(/[^0-9+]/g, ''))}">Call ${esc(r.mobile)}</a>
+  <a class="btn" href="https://wa.me/${esc(waNumber(r.mobile))}" target="_blank" rel="noopener">WhatsApp</a>
   <button type="button" data-farmer="${esc(r.id)}" data-name="${esc(r.farm)}">See weights</button></div></div>`;
 const calcRow = r => `<div class="item">
   <div><strong>${esc(ANIMAL[r.animal] || r.animal)} · ${esc(r.breed)}</strong>
@@ -63,14 +67,14 @@ const calcRow = r => `<div class="item">
 async function loadList(append = false) {
   if (!append) view.page = 0;
   const farmers = view.tab === 'farmers' && !view.farmer;
-  const path = farmers ? `/admin/farmers?q=${encodeURIComponent(view.q)}&page=${view.page}`
+  const path = farmers ? `/admin/farmers?q=${encodeURIComponent(view.q)}&page=${view.page}${view.animal ? '&animal=' + view.animal : ''}${view.ok ? '&ok=1' : ''}`
     : `/admin/calcs?page=${view.page}${view.farmer ? '&farmer=' + view.farmer.id : ''}${view.tab === 'guests' ? '&guest=1' : ''}`;
   const data = await api(path);
   const html = data.rows.map(farmers ? farmerRow : calcRow).join('');
   const list = $('#list');
   if (append) list.insertAdjacentHTML('beforeend', html); else list.innerHTML = html || '<p class="empty">Nothing here yet.</p>';
   $('#more').hidden = !data.more;
-  $('#searchForm').hidden = !farmers;
+  $('#searchForm').hidden = !farmers; $('#targets').hidden = !farmers;
   $('#filterNote').hidden = !view.farmer;
   if (view.farmer) $('#filterNote span').textContent = 'Weights of ' + view.farmer.name;
 }
@@ -105,6 +109,8 @@ for (const b of document.querySelectorAll('[data-tab]')) b.addEventListener('cli
   loadList().catch(e => toast(e.message));
 });
 $('#searchForm').addEventListener('submit', e => { e.preventDefault(); view.q = $('#q').value.trim(); loadList().catch(err => toast(err.message)); });
+$('#fAnimal').addEventListener('change', e => { view.animal = e.target.value; loadList().catch(err => toast(err.message)); });
+$('#fOk').addEventListener('change', e => { view.ok = e.target.checked; loadList().catch(err => toast(err.message)); });
 $('#list').addEventListener('click', e => {
   const b = e.target.closest('[data-farmer]'); if (!b) return;
   view.farmer = { id: b.dataset.farmer, name: b.dataset.name };

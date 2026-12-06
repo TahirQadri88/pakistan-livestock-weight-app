@@ -27,7 +27,7 @@ const call = (path, { method = 'GET', body, origin, cookie, ip = '1.1.1.1' } = {
   headers: { ...(body !== undefined && { 'content-type': 'application/json' }), ...(origin && { origin }), ...(cookie && { cookie }), 'cf-connecting-ip': ip }
 }), env);
 const FARMER = '11111111-1111-4111-8111-111111111111', CALC = '22222222-2222-4222-8222-222222222222';
-const farmer = { id: FARMER, farm: 'Test Farm', owner: 'Test Owner', mobile: '0300 0000000', city: 'Karachi', lang: 'ur' };
+const farmer = { id: FARMER, farm: 'Test Farm', owner: 'Test Owner', mobile: '0300 0000000', city: 'Karachi', lang: 'ur', contactOk: true };
 const calc = { id: CALC, farmerId: FARMER, animal: 'buffalo', breed: 'nili-ravi', girth: 180, length: 160, weight: 1, tag: 'A-1', at: new Date().toISOString() };
 
 test('the app can save a farmer and a calculation; the weight is recalculated here', async () => {
@@ -91,6 +91,10 @@ test('signed in, the owner sees the data', async () => {
   const f = await (await call('/admin/farmers?q=karachi', { cookie })).json();
   assert.equal(f.rows.length, 1); assert.equal(f.rows[0].mobile, '0300 0000000');
   assert.equal((await (await call('/admin/farmers?q=%25zzz', { cookie })).json()).rows.length, 0);
+  assert.equal(f.rows[0].contact_ok, 1); assert.equal(f.rows[0].animals, 'buffalo');
+  assert.equal((await (await call('/admin/farmers?animal=buffalo&ok=1', { cookie })).json()).rows.length, 1);
+  assert.equal((await (await call('/admin/farmers?animal=goat', { cookie })).json()).rows.length, 0);
+  assert.equal((await call('/admin/farmers?animal=dragon', { cookie })).status, 400);
   const c = await (await call(`/admin/calcs?farmer=${FARMER}`, { cookie })).json();
   assert.equal(c.rows.length, 1); assert.equal(c.rows[0].farm, 'Test Farm');
   assert.equal((await (await call('/admin/calcs?guest=1', { cookie })).json()).rows.length, 1);

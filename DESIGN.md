@@ -279,3 +279,6 @@ One page, one stylesheet, three scripts. Do not add "fix" layers on top; change 
 - A visitor can press "Try as a guest" on the first screen and calculate 2 weights without signing up. Guests see the weight, maunds and meat estimate; sharing, picture, PDF, Excel and saved history stay locked behind "Sign up free" (the farm details form). The count is kept on the phone (`plw-guest`).
 - Signing up and every calculation are sent to the Cloudflare backend in `worker/` (see `worker/README.md`). They are queued on the phone first (`plw-outbox`), so the app still works offline. Sending is off while `API` in `js/sync.js` is empty.
 - The first screen tells the farmer that the details are saved with Khyber Traders.
+- Sign-up has a ticked box "Khyber Traders may contact me on WhatsApp or by phone with animal health tips and offers". The answer is stored as `contact_ok`; the portal can filter by it and by animal weighed. Only contact farmers who left it ticked.
+- The result screen ends with a Khyber Traders card (website, WhatsApp, WhatsApp Channel, YouTube). Website links carry `utm_source=zindawazan` so visits from the app can be counted.
+- Every screen says the result is for reference only and is not a scale weight.

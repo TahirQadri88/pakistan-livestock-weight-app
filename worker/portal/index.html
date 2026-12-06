@@ -61,6 +61,11 @@
         <input id="q" type="search" placeholder="Search farm, owner, mobile or city" aria-label="Search farmers">
         <button class="dark" type="submit">Search</button>
       </form>
+      <div id="targets" class="targets">
+        <label for="fAnimal">Has weighed</label>
+        <select id="fAnimal"><option value="">Any animal</option><option value="cattle">Cattle</option><option value="buffalo">Buffalo</option><option value="sheep">Sheep</option><option value="goat">Goat</option></select>
+        <label class="tick" for="fOk"><input id="fOk" type="checkbox"> Only farmers who agreed to be contacted</label>
+      </div>
       <p id="filterNote" class="filter" hidden><span></span><button type="button" class="ghost dark-text" id="clearFilter">Show all</button></p>
       <div id="list" class="list"></div>
       <button id="more" class="ghost dark-text wide" type="button" hidden>Show more</button>

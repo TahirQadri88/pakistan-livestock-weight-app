@@ -70,10 +70,10 @@ async function saveFarmer(env, b) {
   const f = { farm: clean(b.farm, 80), owner: clean(b.owner, 80), mobile: clean(b.mobile, 24), city: clean(b.city, 60) };
   if (!f.farm || !f.owner || !f.mobile || !f.city) return fail(400, 'missing-fields');
   if (!/^[0-9+()\- ]{7,24}$/.test(f.mobile)) return fail(400, 'bad-mobile');
-  const t = now(), lang = b.lang === 'ur' ? 'ur' : 'en';
-  await env.DB.prepare(`INSERT INTO farmers (id, farm, owner, mobile, city, lang, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)
-    ON CONFLICT(id) DO UPDATE SET farm = ?2, owner = ?3, mobile = ?4, city = ?5, lang = ?6, updated_at = ?7`)
-    .bind(b.id.toLowerCase(), f.farm, f.owner, f.mobile, f.city, lang, t).run();
+  const t = now(), lang = b.lang === 'ur' ? 'ur' : 'en', ok = b.contactOk === true ? 1 : 0;   // contact only with a clear yes
+  await env.DB.prepare(`INSERT INTO farmers (id, farm, owner, mobile, city, lang, created_at, updated_at, contact_ok) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8)
+    ON CONFLICT(id) DO UPDATE SET farm = ?2, owner = ?3, mobile = ?4, city = ?5, lang = ?6, updated_at = ?7, contact_ok = ?8`)
+    .bind(b.id.toLowerCase(), f.farm, f.owner, f.mobile, f.city, lang, t, ok).run();
   return null;
 }
 
@@ -211,9 +211,14 @@ async function adminApi(req, env, url) {
   const q = clean(url.searchParams.get('q'), 60);
 
   if (path === '/admin/farmers') {
-    const where = q ? "WHERE farm LIKE ?1 ESCAPE '\\' OR owner LIKE ?1 ESCAPE '\\' OR mobile LIKE ?1 ESCAPE '\\' OR city LIKE ?1 ESCAPE '\\'" : 'WHERE ?1 IS NOT NULL';
-    const rows = await env.DB.prepare(`SELECT id, farm, owner, mobile, city, lang, calcs, created_at, last_calc_at FROM farmers ${where} ORDER BY created_at DESC LIMIT ?2 OFFSET ?3`)
-      .bind(q ? like(q) : '', PAGE + 1, page * PAGE).all();
+    // Filters for targeted contact: an animal the farmer has weighed, and whether they agreed to be contacted.
+    const animal = url.searchParams.get('animal') || '', okOnly = url.searchParams.get('ok') === '1';
+    if (animal && !Object.hasOwn(PROFILES, animal)) return fail(400, 'bad-animal');
+    const where = [q ? "(farm LIKE ?1 ESCAPE '\\' OR owner LIKE ?1 ESCAPE '\\' OR mobile LIKE ?1 ESCAPE '\\' OR city LIKE ?1 ESCAPE '\\')" : '?1 IS NOT NULL',
+      animal ? 'EXISTS (SELECT 1 FROM calcs c WHERE c.farmer_id = farmers.id AND c.animal = ?4)' : '?4 IS NOT NULL', okOnly ? 'contact_ok = 1' : '1 = 1'].join(' AND ');
+    const rows = await env.DB.prepare(`SELECT id, farm, owner, mobile, city, lang, calcs, contact_ok, created_at, last_calc_at,
+      (SELECT GROUP_CONCAT(DISTINCT animal) FROM calcs c WHERE c.farmer_id = farmers.id) animals FROM farmers WHERE ${where} ORDER BY created_at DESC LIMIT ?2 OFFSET ?3`)
+      .bind(q ? like(q) : '', PAGE + 1, page * PAGE, animal).all();
     return json({ ok: true, rows: rows.results.slice(0, PAGE), more: rows.results.length > PAGE });
   }
   if (path === '/admin/calcs') {
@@ -227,9 +232,9 @@ async function adminApi(req, env, url) {
     return json({ ok: true, rows: rows.results.slice(0, PAGE), more: rows.results.length > PAGE });
   }
   if (path === '/admin/export/farmers.csv') {
-    const rows = await env.DB.prepare('SELECT * FROM farmers ORDER BY created_at DESC LIMIT 20000').all();
-    return csv('zinda-wazan-farmers.csv', ['Joined', 'Farm', 'Owner', 'Mobile', 'City', 'Language', 'Calculations', 'Last calculation'],
-      rows.results.map(r => [iso(r.created_at), r.farm, r.owner, r.mobile, r.city, r.lang, r.calcs, iso(r.last_calc_at)]));
+    const rows = await env.DB.prepare('SELECT f.*, (SELECT GROUP_CONCAT(DISTINCT animal) FROM calcs c WHERE c.farmer_id = f.id) animals FROM farmers f ORDER BY created_at DESC LIMIT 20000').all();
+    return csv('zinda-wazan-farmers.csv', ['Joined', 'Farm', 'Owner', 'Mobile', 'City', 'Language', 'Agreed to be contacted', 'Animals weighed', 'Calculations', 'Last calculation'],
+      rows.results.map(r => [iso(r.created_at), r.farm, r.owner, r.mobile, r.city, r.lang, r.contact_ok ? 'yes' : 'no', r.animals || '', r.calcs, iso(r.last_calc_at)]));
   }
   if (path === '/admin/export/calcs.csv') {
     const rows = await env.DB.prepare(`SELECT c.*, f.farm, f.owner, f.mobile, f.city FROM calcs c LEFT JOIN farmers f ON f.id = c.farmer_id ORDER BY c.created_at DESC LIMIT 20000`).all();

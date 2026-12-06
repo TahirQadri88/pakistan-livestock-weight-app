@@ -23,27 +23,29 @@ const TEXT = {
     profileTitle: 'Your farm', profileIntro: 'Sign up free. These details appear on your weight report and are saved with Khyber Traders.',
     guestStart: 'Try as a guest (2 free weights)', guestOver: 'Your 2 free guest weights are used. Sign up free to keep weighing.',
     guestTitle: 'Guest mode', guestUsed: '{n} of {max} free weights used.', guestLock: 'Sign up free to unlock unlimited weights, saved history, WhatsApp sharing, picture, PDF and Excel file.',
-    signUp: 'Sign up free', guestHistory: 'Saved weights are for signed-up farmers. Sign up free to keep every result here.',
+    signUp: 'Sign up free', contactOk: 'Khyber Traders may contact me on WhatsApp or by phone with animal health tips and offers.',
+    promoTitle: 'Need medicine, vaccine or feed supplement for this animal?', promoText: 'Khyber Traders supplies veterinary medicines for cattle, buffalo, sheep and goats across Pakistan.',
+    promoShop: 'See products on AnimalHealth.PK', promoAsk: 'Ask us on WhatsApp', promoChannel: 'Free tips: WhatsApp Channel', promoVideo: 'Farm videos on YouTube', guestHistory: 'Saved weights are for signed-up farmers. Sign up free to keep every result here.',
     farm: 'Farm name', owner: 'Owner name', mobile: 'Mobile number', city: 'City', start: 'Start',
     clearAll: 'Clear all saved data', profileError: 'Please fill in all four farm details.',
     confirmClearAll: 'Clear your saved farm details and all saved weights?',
     animalTitle: 'Choose the animal', editProfile: 'Edit farm details',
     breedTitle: 'Choose the breed', breedIntro: 'Pick the closest match. Each breed uses its own profile.', changeAnimal: 'Change animal',
     measureTitle: 'Measure the animal', girthShort: 'Heart girth', lengthShort: 'Body length', girth: 'Heart girth (G)', length: 'Body length (L)',
-    girthHelp: 'Around the chest, just behind the front legs.', lengthHelp: 'From the shoulder point to the base of the tail.',
+    girthHelp: 'Around the chest, just behind the front legs.', lengthHelp: 'From the point of the shoulder to the pin bone beside the tail.',
     tag: 'Animal tag ID', optional: 'optional', tip: 'Keep the tape level and snug. Do not pull it tight.',
     calc: 'Calculate weight', changeBreed: 'Change breed',
     required: 'Enter this measurement.', invalid: 'Enter a valid number.', range: 'Enter a value between {min} and {max} cm.',
     resultTitle: 'Weight result', report: 'Weight Report', liveWeight: 'Live weight',
     tradeWeight: 'Trade weight', maunds: 'Maunds', meat: 'Meat estimate (~50%)', measurements: 'Girth × Length',
     tagShort: 'Tag ID', noTag: 'No tag', animal: 'Animal', breed: 'Breed', date: 'Date',
-    formula: 'Formula', estimation: 'For estimation only.',
+    formula: 'Formula', estimation: 'For reference only. Not a scale weight.',
     share: 'Share result', whatsapp: 'WhatsApp', image: 'Image', pdf: 'PDF / Print', csv: 'Excel (CSV)',
     newCalc: 'Weigh another animal', changeMeasure: 'Change measurements',
     historyTitle: 'Saved weights', clear: 'Clear', backToCalc: 'Back to calculator',
     noHistory: 'No weights saved yet. Each result you calculate is kept here on this phone.',
     confirmClearHistory: 'Delete all saved weights?',
-    disclaimer: 'For estimation only. Actual weight can differ with breed, body condition and how the tape is held.',
+    disclaimer: 'For reference only. This is an estimate, not a scale weight. Do not rely on it alone for buying, selling or medicine doses; confirm on a weighing scale or with your vet.',
     copied: 'Result copied. Paste it anywhere.', copyFailed: 'Could not copy. Please use WhatsApp instead.',
     imageSaved: 'Image saved.', imageFailed: 'Could not make the image. Please try PDF / Print.',
     csvSaved: 'Excel file saved.', historyCleared: 'Saved weights cleared.', storageOff: 'This phone is not letting the app save data.',
@@ -55,27 +57,29 @@ const TEXT = {
     profileTitle: 'آپ کا فارم', profileIntro: 'مفت سائن اپ کریں۔ یہ معلومات وزن کی رپورٹ پر آئیں گی اور خیبر ٹریڈرز کے پاس محفوظ ہوں گی۔',
     guestStart: 'مہمان کے طور پر آزمائیں (2 مفت وزن)', guestOver: 'آپ کے 2 مفت وزن استعمال ہو چکے ہیں۔ مزید وزن کے لیے مفت سائن اپ کریں۔',
     guestTitle: 'مہمان موڈ', guestUsed: '{max} میں سے {n} مفت وزن استعمال ہو چکے۔', guestLock: 'لامحدود وزن، محفوظ ریکارڈ، واٹس ایپ شیئر، تصویر، پی ڈی ایف اور ایکسل فائل کے لیے مفت سائن اپ کریں۔',
-    signUp: 'مفت سائن اپ کریں', guestHistory: 'محفوظ وزن صرف سائن اپ کرنے والے فارمرز کے لیے ہیں۔ ہر نتیجہ یہاں رکھنے کے لیے مفت سائن اپ کریں۔',
+    signUp: 'مفت سائن اپ کریں', contactOk: 'خیبر ٹریڈرز مجھ سے واٹس ایپ یا فون پر جانوروں کی صحت کے مشورے اور آفرز کے لیے رابطہ کر سکتا ہے۔',
+    promoTitle: 'اس جانور کے لیے دوا، ویکسین یا فیڈ سپلیمنٹ چاہیے؟', promoText: 'خیبر ٹریڈرز پورے پاکستان میں گائے، بھینس، بھیڑ اور بکری کی ویٹرنری ادویات فراہم کرتا ہے۔',
+    promoShop: 'ہماری ویب سائٹ پر پروڈکٹس دیکھیں', promoAsk: 'واٹس ایپ پر ہم سے پوچھیں', promoChannel: 'مفت مشورے: واٹس ایپ چینل', promoVideo: 'یوٹیوب پر فارم ویڈیوز', guestHistory: 'محفوظ وزن صرف سائن اپ کرنے والے فارمرز کے لیے ہیں۔ ہر نتیجہ یہاں رکھنے کے لیے مفت سائن اپ کریں۔',
     farm: 'فارم کا نام', owner: 'مالک کا نام', mobile: 'موبائل نمبر', city: 'شہر', start: 'شروع کریں',
     clearAll: 'تمام محفوظ ڈیٹا صاف کریں', profileError: 'براہ کرم فارم کی چاروں معلومات مکمل کریں۔',
     confirmClearAll: 'فارم کی معلومات اور تمام محفوظ وزن صاف کر دیں؟',
     animalTitle: 'جانور منتخب کریں', editProfile: 'فارم کی معلومات بدلیں',
     breedTitle: 'نسل منتخب کریں', breedIntro: 'قریب ترین نسل چنیں۔ ہر نسل کا اپنا پروفائل ہے۔', changeAnimal: 'جانور بدلیں',
     measureTitle: 'جانور کی ناپ لیں', girthShort: 'دل کی گھیرائی', lengthShort: 'جسم کی لمبائی', girth: 'دل کی گھیرائی (G)', length: 'جسم کی لمبائی (L)',
-    girthHelp: 'اگلی ٹانگوں کے پیچھے سینے کے گرد ناپ لیں۔', lengthHelp: 'کندھے کے نقطے سے دم کی جڑ تک ناپیں۔',
+    girthHelp: 'اگلی ٹانگوں کے پیچھے سینے کے گرد ناپ لیں۔', lengthHelp: 'کندھے کے نقطے سے دم کے ساتھ والی ہڈی تک ناپیں۔',
     tag: 'جانور کا ٹیگ نمبر', optional: 'اختیاری', tip: 'ٹیپ سیدھی اور مناسب کساؤ کے ساتھ رکھیں، زیادہ نہ کھینچیں۔',
     calc: 'وزن نکالیں', changeBreed: 'نسل بدلیں',
     required: 'یہ ناپ درج کریں۔', invalid: 'درست عدد درج کریں۔', range: 'ناپ {min} سے {max} سینٹی میٹر کے درمیان ہونی چاہیے۔',
     resultTitle: 'وزن کا نتیجہ', report: 'وزن کی رپورٹ', liveWeight: 'زندہ وزن',
     tradeWeight: 'تجارتی وزن', maunds: 'من', meat: 'گوشت کا تخمینہ (50 فیصد)', measurements: 'گھیرائی × لمبائی',
     tagShort: 'ٹیگ نمبر', noTag: 'ٹیگ نہیں', animal: 'جانور', breed: 'نسل', date: 'تاریخ',
-    formula: 'فارمولا', estimation: 'صرف تخمینے کے لیے۔',
+    formula: 'فارمولا', estimation: 'صرف حوالے کے لیے۔ یہ کانٹے کا وزن نہیں۔',
     share: 'نتیجہ شیئر کریں', whatsapp: 'واٹس ایپ', image: 'تصویر', pdf: 'پی ڈی ایف', csv: 'ایکسل فائل',
     newCalc: 'دوسرے جانور کا وزن', changeMeasure: 'ناپ بدلیں',
     historyTitle: 'محفوظ وزن', clear: 'صاف کریں', backToCalc: 'کیلکولیٹر پر واپس',
     noHistory: 'ابھی کوئی وزن محفوظ نہیں۔ ہر نتیجہ اسی فون میں یہاں محفوظ ہوتا ہے۔',
     confirmClearHistory: 'تمام محفوظ وزن حذف کریں؟',
-    disclaimer: 'صرف تخمینے کے لیے۔ نسل، جسمانی حالت اور ٹیپ پکڑنے کے انداز سے اصل وزن مختلف ہو سکتا ہے۔',
+    disclaimer: 'صرف حوالے کے لیے۔ یہ اندازہ ہے، کانٹے کا وزن نہیں۔ خرید و فروخت یا دوا کی خوراک کے لیے صرف اسی پر انحصار نہ کریں؛ کانٹے پر وزن کریں یا اپنے ویٹرنری ڈاکٹر سے تصدیق کریں۔',
     copied: 'نتیجہ کاپی ہو گیا۔ کہیں بھی پیسٹ کریں۔', copyFailed: 'کاپی نہیں ہو سکا۔ براہ کرم واٹس ایپ استعمال کریں۔',
     imageSaved: 'تصویر محفوظ ہو گئی۔', imageFailed: 'تصویر نہیں بن سکی۔ براہ کرم پی ڈی ایف آزمائیں۔',
     csvSaved: 'ایکسل فائل محفوظ ہو گئی۔', historyCleared: 'محفوظ وزن صاف ہو گئے۔', storageOff: 'یہ فون ایپ کو ڈیٹا محفوظ نہیں کرنے دے رہا۔',
@@ -190,7 +194,7 @@ $('#themeBtn').addEventListener('click', () => {
 
 /* ---------- profile ---------- */
 const PROFILE_FIELDS = ['farm', 'owner', 'mobile', 'city'];
-function fillProfile() { for (const f of PROFILE_FIELDS) $('#' + f).value = state.profile?.[f] || ''; }
+function fillProfile() { for (const f of PROFILE_FIELDS) $('#' + f).value = state.profile?.[f] || ''; $('#contactOk').checked = state.profile?.contactOk !== false; }
 $('#profileForm').addEventListener('submit', e => {
   e.preventDefault();
   const p = Object.fromEntries(PROFILE_FIELDS.map(f => [f, $('#' + f).value.trim()]));
@@ -199,6 +203,7 @@ $('#profileForm').addEventListener('submit', e => {
   const err = $('#profileError');
   if (missing.length) { err.textContent = L('profileError'); err.hidden = false; $('#' + missing[0]).focus(); return; }
   err.hidden = true;
+  p.contactOk = $('#contactOk').checked;
   state.profile = p; state.guest.on = false; store.set('plw-guest', state.guest);
   if (!store.set('plw-profile', p)) toast(L('storageOff'));
   syncFarmer();
@@ -346,7 +351,7 @@ function resultText(r) {
     `*${L('liveWeight')}: ${fmt(r.weight)} KG*`,
     `${L('tradeWeight')}: ${fmt(maunds)} ${L('maunds')}`,
     `${L('meat')}: ~${fmt(meat)} KG`, '',
-    `${L('formula')}: G² × L ÷ D (D=${r.density})`, L('estimation'),
+    `${L('formula')}: G² × L ÷ D (D=${r.density})`, L('estimation'), 'https://animalhealth.pk',
     '#LiveWeightCalculator #KhyberTraders #AnimalHealthPK'
   ].join('\n');
 }

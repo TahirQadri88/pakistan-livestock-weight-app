@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS farmers (
   mobile TEXT NOT NULL,
   city TEXT NOT NULL,
   lang TEXT NOT NULL DEFAULT 'en',
+  contact_ok INTEGER NOT NULL DEFAULT 0,   -- 1 = agreed to be contacted with tips and offers
   calcs INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL,

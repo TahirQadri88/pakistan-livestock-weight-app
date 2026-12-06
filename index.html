@@ -71,12 +71,13 @@
   <main id="main">
     <section class="screen" data-screen="profile" aria-labelledby="profileTitle">
       <h1 id="profileTitle" tabindex="-1" data-i18n="profileTitle">Your farm</h1>
-      <p class="lead" data-i18n="profileIntro">These details appear on your weight report. They are saved only on this phone.</p>
+      <p class="lead" data-i18n="profileIntro">Sign up free. These details appear on your weight report and are saved with Khyber Traders.</p>
       <form id="profileForm" class="fields" novalidate>
         <div class="field"><label for="farm" data-i18n="farm">Farm name</label><input id="farm" name="farm" required maxlength="80" autocomplete="organization" enterkeyhint="next"></div>
         <div class="field"><label for="owner" data-i18n="owner">Owner name</label><input id="owner" name="owner" required maxlength="80" autocomplete="name" enterkeyhint="next"></div>
         <div class="field"><label for="mobile" data-i18n="mobile">Mobile number</label><input id="mobile" name="mobile" class="ltr" required maxlength="20" type="tel" inputmode="tel" autocomplete="tel" placeholder="03XX XXXXXXX" enterkeyhint="next"></div>
         <div class="field"><label for="city" data-i18n="city">City</label><input id="city" name="city" required maxlength="60" autocomplete="address-level2" enterkeyhint="done"></div>
+        <label class="check" for="contactOk"><input id="contactOk" name="contactOk" type="checkbox" checked><span data-i18n="contactOk">Khyber Traders may contact me on WhatsApp or by phone with animal health tips and offers.</span></label>
         <p id="profileError" class="error" role="alert" hidden></p>
         <button class="btn primary" type="submit"><span data-i18n="start">Start</span><svg class="dir"><use href="#i-arrow"/></svg></button>
         <p id="guestNote" class="guest-note" role="status" data-i18n="guestOver" hidden>Your 2 free guest weights are used. Sign up free to keep weighing.</p>
@@ -149,6 +150,16 @@
         <button id="csvBtn" class="btn outline" type="button"><svg><use href="#i-table"/></svg><span data-i18n="csv">Excel (CSV)</span></button>
         <button id="newBtn" class="btn outline wide" type="button"><svg><use href="#i-plus"/></svg><span data-i18n="newCalc">Weigh another animal</span></button>
       </div>
+      <aside class="promo" aria-labelledby="promoTitle">
+        <strong id="promoTitle" data-i18n="promoTitle">Need medicine, vaccine or feed supplement for this animal?</strong>
+        <p data-i18n="promoText">Khyber Traders supplies veterinary medicines for cattle, buffalo, sheep and goats across Pakistan.</p>
+        <div class="promo-links">
+          <a class="btn primary" href="https://animalhealth.pk/?utm_source=zindawazan&amp;utm_medium=app&amp;utm_campaign=result" target="_blank" rel="noopener"><span data-i18n="promoShop">See products on AnimalHealth.PK</span></a>
+          <a class="btn outline" href="https://wa.me/message/CU7VYIOWPGOIC1" target="_blank" rel="noopener"><svg><use href="#i-chat"/></svg><span data-i18n="promoAsk">Ask us on WhatsApp</span></a>
+          <a class="btn outline" href="https://whatsapp.com/channel/0029VanxPMOGOj9sbVIZaZ1J" target="_blank" rel="noopener"><span data-i18n="promoChannel">Free tips: WhatsApp Channel</span></a>
+          <a class="btn outline" href="https://youtube.com/@animalhealthpk" target="_blank" rel="noopener"><span data-i18n="promoVideo">Farm videos on YouTube</span></a>
+        </div>
+      </aside>
       <button class="btn text back" type="button" data-go="measure"><svg class="dir"><use href="#i-back"/></svg><span data-i18n="changeMeasure">Change measurements</span></button>
     </section>
 
@@ -162,7 +173,7 @@
     </section>
   </main>
 
-  <p class="disclaimer" data-i18n="disclaimer">For estimation only. Actual weight can differ with breed, body condition and how the tape is held.</p>
+  <p class="disclaimer" data-i18n="disclaimer">For reference only. This is an estimate, not a scale weight. Do not rely on it alone for buying, selling or medicine doses; confirm on a weighing scale or with your vet.</p>
 </div>
 
 <footer class="foot">
@@ -173,7 +184,7 @@
       <div><strong>Khyber Traders</strong><span>Wholesale Veterinary Pharmacy · Karachi</span></div>
     </div>
     <div class="foot-contact">
-      <a class="site" href="https://animalhealth.pk" target="_blank" rel="noopener">AnimalHealth.PK</a>
+      <a class="site" href="https://animalhealth.pk/?utm_source=zindawazan&amp;utm_medium=app&amp;utm_campaign=footer" target="_blank" rel="noopener">AnimalHealth.PK</a>
       <div class="phones">
         <svg aria-hidden="true"><use href="#i-phone"/></svg>
         <a href="tel:+923352999006">0335 2999006</a>
@@ -182,9 +193,12 @@
     </div>
     <nav class="foot-links" aria-label="Khyber Traders">
       <a href="https://g.page/khybertraderskhi?gm" target="_blank" rel="noopener">Google Maps</a>
-      <a href="https://www.facebook.com/khybertraderskhi/" target="_blank" rel="noopener">Facebook</a>
+      <a href="https://www.facebook.com/animalhealthkhi" target="_blank" rel="noopener">Facebook</a>
       <a href="https://www.instagram.com/animalhealthpk/" target="_blank" rel="noopener">Instagram</a>
+      <a href="https://youtube.com/@animalhealthpk" target="_blank" rel="noopener">YouTube</a>
+      <a href="https://www.tiktok.com/@ktvet1" target="_blank" rel="noopener">TikTok</a>
       <a href="https://wa.me/message/CU7VYIOWPGOIC1" target="_blank" rel="noopener">WhatsApp</a>
+      <a href="https://whatsapp.com/channel/0029VanxPMOGOj9sbVIZaZ1J" target="_blank" rel="noopener">WhatsApp Channel</a>
     </nav>
     <small>© 2026 Khyber Traders</small>
   </div>

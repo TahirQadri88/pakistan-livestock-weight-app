@@ -351,10 +351,10 @@ function exportCsv() {
 /* ---------- image export (drawn on a canvas, shared as PNG) ---------- */
 async function buildImage(r) {
   const ur = state.lang === 'ur', W = 1080, H = 1350, M = 72;
-  const URDU = '"Noto Nastaliq Urdu", Manrope';
-  const body = ur ? URDU : 'Manrope', display = ur ? URDU : 'Archivo';
+  const URDU = 'Mehr, Manrope', URDU_HEAD = 'Aslam, Mehr, Archivo';
+  const body = ur ? URDU : 'Manrope', display = ur ? URDU_HEAD : 'Archivo';
   const sample = ur ? 'وزن' : 'Weight';
-  await Promise.all([...(ur ? ['700 40px "Noto Nastaliq Urdu"', '400 40px "Noto Nastaliq Urdu"'] : []), '800 40px Archivo', '700 40px Manrope', '500 40px Manrope'].map(f => document.fonts.load(f, sample)));
+  await Promise.all([...(ur ? ['400 40px Mehr', '400 40px Aslam'] : []), '800 40px Archivo', '700 40px Manrope', '500 40px Manrope'].map(f => document.fonts.load(f, sample)));
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
   const start = ur ? W - M : M, end = ur ? M : W - M;

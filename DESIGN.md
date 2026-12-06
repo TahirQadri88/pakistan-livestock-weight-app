@@ -41,7 +41,7 @@ All tokens live at the top of `css/app.css`, with a dark theme that swaps only t
 
 ## 3. Typography
 
-All fonts are open licence and self-hosted in `assets/fonts/` (no third-party font requests; the app works offline).
+All fonts are self-hosted in `assets/fonts/` (no third-party font requests; the app works offline). Archivo, Manrope and Instrument Serif are OFL; Mehr Nastaliq Web is CC BY-SA 4.0 (`mehr-nastaliq-web-LICENSE.txt`); Aslam has no open licence and is used at the owner's direction (`aslam-NOTICE.txt`).
 
 ### English
 - Display (headings, big numbers, brand name): **Archivo ExtraBold 800**.
@@ -50,7 +50,9 @@ All fonts are open licence and self-hosted in `assets/fonts/` (no third-party fo
 - Weight contrast does the work: 800 against 500. Body text never below 14 px; inputs 17 px so iOS does not zoom.
 
 ### Urdu
-- **Noto Nastaliq Urdu** 400 and 700, limited by `unicode-range` to Arabic script, so digits and units always render in Manrope as Latin digits.
+- Running Urdu: **Mehr Nastaliq Web** (one weight, enlarged with `size-adjust:128%`). Urdu headings and big words (app title, screen titles, animal names, report title): **Aslam**, with `word-spacing:.22em` because its own space is almost nothing.
+- Both are limited by `unicode-range` to Arabic script, so digits and units always render in Manrope or Archivo as Latin digits.
+- The font files and notices are the same ones the owner's website uses.
 - Line-height about 2. Urdu must never be forced into an English sans-serif font.
 - The interface shows one language at a time. Never mix Urdu and English in one line; where both names help recognition (animal and breed cards) they sit on separate lines.
 

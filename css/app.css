@@ -6,8 +6,8 @@
 @font-face{font-family:Manrope;font-weight:700;font-style:normal;font-display:swap;src:url(../assets/fonts/manrope-700.woff2) format("woff2")}
 @font-face{font-family:"Instrument Serif";font-weight:400;font-style:italic;font-display:swap;src:url(../assets/fonts/instrument-serif-italic.woff2) format("woff2")}
 /* Arabic-script range only, so Latin digits and units always come from Manrope. */
-@font-face{font-family:"Noto Nastaliq Urdu";font-weight:400;font-style:normal;font-display:swap;src:url(../assets/fonts/noto-nastaliq-urdu-400.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
-@font-face{font-family:"Noto Nastaliq Urdu";font-weight:700;font-style:normal;font-display:swap;src:url(../assets/fonts/noto-nastaliq-urdu-700.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:Mehr;size-adjust:128%;font-weight:400 700;font-style:normal;font-display:swap;src:url(../assets/fonts/mehr-nastaliq-web.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:Aslam;font-weight:400 800;font-style:normal;font-display:swap;src:url(../assets/fonts/aslam.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
 
 :root{
   --yellow:#FFF200; --black:#000; --ink:#141414; --bone:#F6F3EA;
@@ -17,7 +17,8 @@
   --line:var(--stone-1); --line-strong:var(--stone-2); --edge:var(--ink); --positive:var(--green); --danger:var(--red);
   --font-body:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;
   --font-display:Archivo,"Arial Narrow",system-ui,sans-serif;
-  --font-urdu:"Noto Nastaliq Urdu",Manrope,system-ui,sans-serif;
+  --font-urdu:Mehr,Manrope,system-ui,sans-serif;
+  --font-urdu-head:Aslam,Mehr,Archivo,system-ui,sans-serif;
   --r-sm:10px; --r-md:14px; --r-lg:20px;
   --shadow:0 1px 2px rgba(20,20,20,.05),0 10px 28px rgba(20,20,20,.07);
   color-scheme:light;
@@ -59,7 +60,7 @@ html[lang=ur] body,[lang=ur]{font-family:var(--font-urdu);line-height:2}
 .brand-text{min-width:0;flex:1}
 .brand strong{display:block;font:800 17px/1.15 var(--font-display);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand small{display:block;margin-top:2px;font:500 11px/1.3 var(--font-body);color:var(--stone-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-:lang(ur) .brand strong{font:700 17px/1.9 var(--font-urdu)}
+:lang(ur) .brand strong{font:400 20px/1.5 var(--font-urdu-head);word-spacing:.22em}
 .top-actions{display:flex;gap:6px;flex:none}
 .chip-btn{min-width:44px;height:44px;display:grid;place-items:center;padding:0 12px;border:1.5px solid rgba(255,255,255,.28);border-radius:999px;background:transparent;color:#fff;font-weight:700;font-size:14px;transition:background .15s,border-color .15s}
 .chip-btn.icon{padding:0}
@@ -75,7 +76,7 @@ main{background:var(--surface);border:1px solid var(--line);border-radius:var(--
 .screen{animation:rise .2s ease-out}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 h1{font:800 27px/1.15 var(--font-display);letter-spacing:-.015em;margin-bottom:8px}
-:lang(ur) h1{font:700 25px/2 var(--font-urdu);letter-spacing:0;margin-bottom:2px}
+:lang(ur) h1{font:400 30px/1.5 var(--font-urdu-head);letter-spacing:0;word-spacing:.22em;margin-bottom:6px}
 .lead{color:var(--muted);font-size:15px;margin-bottom:20px}
 .title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
 .title-row h1{margin:0}
@@ -146,7 +147,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .sil{display:block;background:currentColor;-webkit-mask:var(--sil) center/contain no-repeat;mask:var(--sil) center/contain no-repeat}
 .sil-cattle{--sil:url(../assets/animals/cattle.svg)}.sil-buffalo{--sil:url(../assets/animals/buffalo.svg)}.sil-sheep{--sil:url(../assets/animals/sheep.svg)}.sil-goat{--sil:url(../assets/animals/goat.svg)}
 .animal-card strong{font:800 19px/1.2 var(--font-display)}
-.animal-card strong:lang(ur){font:700 18px/1.9 var(--font-urdu)}
+.animal-card strong:lang(ur){font:400 22px/1.5 var(--font-urdu-head);word-spacing:.22em}
 .animal-card small{font-size:14px;color:var(--muted)}
 .animal-card small:lang(ur){font-size:14px;line-height:1.9}
 .animal-card.selected,.breed-card.selected{border-color:var(--edge);box-shadow:inset 0 0 0 1.5px var(--edge)}
@@ -180,7 +181,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .report{border:1.5px solid var(--ink);border-radius:18px;overflow:hidden;background:#fff;color:var(--ink)}
 .report-head{display:flex;align-items:center;gap:12px;padding:14px 16px;background:#000;color:#fff}
 .report-head strong{display:block;font:800 19px/1.15 var(--font-display)}
-.report-head strong:lang(ur){font:700 17px/1.9 var(--font-urdu)}
+.report-head strong:lang(ur){font:400 20px/1.5 var(--font-urdu-head);word-spacing:.22em}
 .report-head span{display:block;font-size:12.5px;color:var(--stone-2)}
 .report-hero{position:relative;overflow:hidden;padding:18px 16px 16px;background:var(--ink);color:#fff;border-top:3px solid var(--yellow)}
 .kicker{font-size:12.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--stone-2)}

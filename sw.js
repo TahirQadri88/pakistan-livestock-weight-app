@@ -11,7 +11,7 @@ const SHELL = [
   './assets/animals/photos/cattle.webp', './assets/animals/photos/buffalo.webp',
   './assets/animals/photos/sheep.webp', './assets/animals/photos/goat.webp',
   './assets/fonts/archivo-800.woff2', './assets/fonts/manrope-500.woff2', './assets/fonts/manrope-700.woff2',
-  './assets/fonts/noto-nastaliq-urdu-400.woff2', './assets/fonts/noto-nastaliq-urdu-700.woff2'
+  './assets/fonts/mehr-nastaliq-web.woff2', './assets/fonts/aslam.woff2'
 ];
 
 self.addEventListener('install', event => {

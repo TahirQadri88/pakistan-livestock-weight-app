@@ -13,6 +13,7 @@ const WORKER_VERSION = '1.0.0';
 
 const APP_ORIGINS = [
   'https://tahirqadri88.github.io',
+  'https://wazan.animalhealth.pk',
   'https://zindawazan.web.app',
   'https://zindawazan.firebaseapp.com'
 ];

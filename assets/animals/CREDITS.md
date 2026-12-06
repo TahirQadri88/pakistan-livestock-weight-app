@@ -18,12 +18,12 @@ The tape-line positions for the measuring diagram are in `GUIDES` in `js/app.js`
 
 ## Photos on the animal cards (`photos/`)
 
-Cropped from the Khyber Traders brand kit photo set (licences are recorded in the kit's
-`PHOTO_SOURCES_and_licences.csv`).
+Cropped to 560×420 from the stock library of the Khyber Traders reels studio
+repository (`khyber-traders-reels-studio/assets/stock/`).
 
-| File | Brand kit photo |
+| File | Source file in the reels studio |
 |---|---|
-| cattle.webp | KT001 Brahman calf |
-| buffalo.webp | KT017 buffalo herd, Sindh (tight crop; replace when a clear single-buffalo photo is available) |
-| sheep.webp | KT015 sheep portrait |
-| goat.webp | KT011 goats on hay |
+| cattle.webp | owner_supplied/own_brahman_walk.jpg (owner supplied) |
+| buffalo.webp | cattle/unsplash_buffalo_front_wNBjJ_ExFyk.jpg (Unsplash licence) |
+| sheep.webp | sheep/unsplash_white_sheep_mountain_UZN5M63zBWg.jpg (Unsplash licence) |
+| goat.webp | goats/unsplash_white_desi_goat_jAMcUbsTvWE.jpg (Unsplash licence) |

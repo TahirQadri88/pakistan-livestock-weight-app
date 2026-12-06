@@ -15,3 +15,15 @@ No attribution is required; sources are listed for the record.
 All four face right. They are used as CSS masks (`.sil` in `css/app.css`), so their
 colour comes from the text colour and they work in light and dark themes.
 The tape-line positions for the measuring diagram are in `GUIDES` in `js/app.js`.
+
+## Photos on the animal cards (`photos/`)
+
+Cropped from the Khyber Traders brand kit photo set (licences are recorded in the kit's
+`PHOTO_SOURCES_and_licences.csv`).
+
+| File | Brand kit photo |
+|---|---|
+| cattle.webp | KT001 Brahman calf |
+| buffalo.webp | KT017 buffalo herd, Sindh (tight crop; replace when a clear single-buffalo photo is available) |
+| sheep.webp | KT015 sheep portrait |
+| goat.webp | KT011 goats on hay |

@@ -135,14 +135,16 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 
 /* ---------- animal & breed ---------- */
 .animal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
-.animal-card{position:relative;display:grid;justify-items:center;gap:2px;padding:12px 8px 14px;border:1.5px solid var(--line-strong);border-radius:16px;background:var(--surface);transition:border-color .15s,transform .12s,box-shadow .15s}
+.animal-card{position:relative;display:grid;justify-items:center;gap:2px;padding:0 0 12px;border:1.5px solid var(--line-strong);border-radius:16px;background:var(--surface);overflow:hidden;transition:border-color .15s,transform .12s,box-shadow .15s}
 .animal-card:hover{border-color:var(--edge);box-shadow:var(--shadow)}
 .animal-card:active{transform:scale(.985)}
-.art{width:100%;display:grid;place-items:center;padding:12px 0 10px;margin-bottom:8px;border-radius:11px;background:var(--surface-2);color:var(--text);transition:background .15s}
-.animal-card.selected .art{background:var(--yellow);color:#000}
+.art{position:relative;width:100%;aspect-ratio:4/3;margin-bottom:8px;background:var(--surface-2);overflow:hidden}
+.art img{width:100%;height:100%;object-fit:cover;transition:transform .25s}
+.animal-card:hover .art img{transform:scale(1.04)}
+.art::after{content:"";position:absolute;inset:auto 0 0;height:5px;background:var(--line-strong)}
+.animal-card:hover .art::after,.animal-card.selected .art::after{background:var(--yellow)}
 .sil{display:block;background:currentColor;-webkit-mask:var(--sil) center/contain no-repeat;mask:var(--sil) center/contain no-repeat}
 .sil-cattle{--sil:url(../assets/animals/cattle.svg)}.sil-buffalo{--sil:url(../assets/animals/buffalo.svg)}.sil-sheep{--sil:url(../assets/animals/sheep.svg)}.sil-goat{--sil:url(../assets/animals/goat.svg)}
-.art .sil{width:128px;height:92px}
 .animal-card strong{font:800 19px/1.2 var(--font-display)}
 .animal-card strong:lang(ur){font:700 18px/1.9 var(--font-urdu)}
 .animal-card small{font-size:14px;color:var(--muted)}
@@ -242,7 +244,7 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 
 @media (max-width:359px){
   .top-in{padding-inline:10px;gap:6px}.brand{gap:8px}.brand img{width:30px;height:auto}.brand strong{font-size:14px;line-height:1.1;white-space:normal}.brand small{display:none}.top-actions{gap:4px}.chip-btn.lang{padding:0 9px}html[lang=ur] .brand strong{font-size:15px;white-space:nowrap}
-  .wrap{padding-inline:10px}main{padding:18px 13px}.actions .btn{font-size:14px;gap:6px}.art .sil{width:104px;height:76px}
+  .wrap{padding-inline:10px}main{padding:18px 13px}.actions .btn{font-size:14px;gap:6px}
 }
 @media (min-width:430px){.brand strong{font-size:19px}}
 @media (min-width:700px){.wrap{padding-top:28px}main{padding:32px 30px}h1{font-size:32px}}

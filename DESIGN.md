@@ -106,7 +106,7 @@ Do not repeat the same information three times.
 
 ### Animal cards
 Animal cards are a major visual component. They must look intentional:
-- brush-style outline of the animal on a bone tile, drawn as a CSS mask so it takes the text colour (files and sources in `assets/animals/CREDITS.md`); the same outline carries the G and L tape lines on the measuring screen and sits faintly in the result header
+- real animal photo from the brand kit across the top of the card (4:3, cover crop, files in `assets/animals/photos/`); the brush-style outlines in `assets/animals/` carry the G and L tape lines on the measuring screen and sit faintly in the result header
 - consistent icon container
 - clear English/Urdu hierarchy
 - selected state with an ink border and a small yellow tab

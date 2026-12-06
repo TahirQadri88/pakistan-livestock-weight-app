@@ -189,7 +189,7 @@ function renderAnimals() {
   $('#animalGrid').innerHTML = ANIMALS.map(key => {
     const p = PROFILES[key];
     return `<button type="button" class="animal-card${state.animal === key ? ' selected' : ''}" data-animal="${key}" aria-pressed="${state.animal === key}">
-      <span class="art"><span class="sil sil-${key}"></span></span>
+      <span class="art"><img src="./assets/animals/photos/${key}.webp" width="560" height="420" alt="" decoding="async"></span>
       <strong lang="${ur ? 'ur' : 'en'}">${esc(ur ? p.ur : p.en)}</strong>
       <small lang="${ur ? 'en' : 'ur'}">${esc(ur ? p.en : p.ur)}</small>
     </button>`;

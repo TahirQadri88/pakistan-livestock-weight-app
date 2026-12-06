@@ -5,6 +5,7 @@ Cloudflare Worker + D1 database that replaces the old Google Sheet.
 - `src/index.js`: the Worker. `POST /v1/farmer` and `POST /v1/calc` are called by the app; `/admin/*` is the owner portal's API.
 - `portal/`: the owner portal pages. After changing them run `node worker/build-portal.mjs`, which packs them into `src/portal-files.js` for the Worker to serve.
 - Live address (API and portal): https://zinda-wazan.animalhealthpk.workers.dev
+- The app is also shown at https://wazan.animalhealth.pk by the small Worker in `worker-app/`, which fetches the files from GitHub Pages.
 - `schema.sql`: the database tables (D1 database `zinda-wazan`).
 - `test.mjs`: tests, run with `node worker/test.mjs` (no install needed).
 

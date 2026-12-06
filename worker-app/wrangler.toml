@@ -1,0 +1,8 @@
+# Serves the app at wazan.animalhealth.pk by fetching it from GitHub Pages.
+# Deploy from this folder: npx wrangler deploy
+name = "zinda-wazan-app"
+main = "index.js"
+compatibility_date = "2026-01-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "wazan.animalhealth.pk", custom_domain = true }]

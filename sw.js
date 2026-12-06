@@ -6,8 +6,8 @@ const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/app.css', './js/theme.js', './js/app.js', './js/estimator.js',
   './assets/brand/kt-monogram-yellow.png', './assets/icon-192.png',
-  './assets/animals/cattle-realistic.svg', './assets/animals/buffalo-realistic.svg',
-  './assets/animals/sheep-realistic.svg', './assets/animals/goat-realistic.svg',
+  './assets/animals/cattle.svg', './assets/animals/buffalo.svg',
+  './assets/animals/sheep.svg', './assets/animals/goat.svg',
   './assets/fonts/archivo-800.woff2', './assets/fonts/manrope-500.woff2', './assets/fonts/manrope-700.woff2',
   './assets/fonts/noto-nastaliq-urdu-400.woff2', './assets/fonts/noto-nastaliq-urdu-700.woff2'
 ];

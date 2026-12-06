@@ -76,7 +76,6 @@ const TEXT = {
   }
 };
 const BRAND = { name: 'Khyber Traders', site: 'AnimalHealth.PK', phones: ['0335 2999006', '0310-2999262'] };
-const ANIMAL_ART = { cattle: 'cattle', buffalo: 'buffalo', sheep: 'sheep', goat: 'goat' };
 
 /* ---------- state ---------- */
 const state = {
@@ -182,7 +181,7 @@ function renderAnimals() {
   $('#animalGrid').innerHTML = ANIMALS.map(key => {
     const p = PROFILES[key];
     return `<button type="button" class="animal-card${state.animal === key ? ' selected' : ''}" data-animal="${key}" aria-pressed="${state.animal === key}">
-      <span class="art"><img src="./assets/animals/${ANIMAL_ART[key]}-realistic.svg" width="96" height="72" alt="" decoding="async"></span>
+      <span class="art"><img src="./assets/animals/${key}.svg" width="120" height="76" alt="" decoding="async"></span>
       <strong lang="${ur ? 'ur' : 'en'}">${esc(ur ? p.ur : p.en)}</strong>
       <small lang="${ur ? 'en' : 'ur'}">${esc(ur ? p.en : p.ur)}</small>
     </button>`;

@@ -106,7 +106,7 @@ Do not repeat the same information three times.
 
 ### Animal cards
 Animal cards are a major visual component. They must look intentional:
-- distinctive animal illustration/icon
+- solid ink silhouette of the animal on a bone tile (files and sources in `assets/animals/CREDITS.md`)
 - consistent icon container
 - clear English/Urdu hierarchy
 - selected state with an ink border and a small yellow tab

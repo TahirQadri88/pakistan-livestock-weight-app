@@ -401,8 +401,8 @@ $('#animalGrid').addEventListener('click', e => {
 // Other common Pakistani breeds that use each profile. Names only: the divisors stay in estimator.js.
 const ALSO = {
   cattle: {
-    sahiwal: { en: 'Red Sindhi, Tharparkar, Dhanni, Bhagnari, Dajal, Brahman cross', ur: 'ریڈ سندھی، تھرپارکر، دھنی، بھاگ ناڑی، داجل، براہمن کراس' },
-    crossbred: { en: 'Holstein, Jersey cross, Australian', ur: 'ہولسٹین، جرسی کراس، آسٹریلین' }
+    sahiwal: { en: 'Red Sindhi, Tharparkar, Dhanni, Bhagnari (Sibi), Dajal, Rojhan, Lohani, Achai, Brahman and Brahman cross', ur: 'ریڈ سندھی، تھرپارکر، دھنی، بھاگ ناڑی (سبی)، داجل، روجھان، لوہانی، اچھائی، براہمن اور براہمن کراس' },
+    crossbred: { en: 'Holstein, Jersey cross, Australian, Angus, Charolais and other beef crosses', ur: 'ہولسٹین، جرسی کراس، آسٹریلین، اینگس، شیرولے اور دوسری بیف کراس' }
   },
   buffalo: { general: { en: 'Azi Kheli and other local buffalo', ur: 'ازی خیلی اور دوسری مقامی بھینسیں' } },
   sheep: {

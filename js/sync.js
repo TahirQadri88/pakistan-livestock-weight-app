@@ -39,3 +39,12 @@ if (API) {
   window.addEventListener('online', flush);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') flush(); });
 }
+
+// One direct request (not queued): returns {status, data}; throws when there is no connection or it takes longer than `ms`.
+export async function ask(path, body, ms = 15000) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
+  try {
+    const res = await fetch(API + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctl.signal });
+    return { status: res.status, data: await res.json().catch(() => ({})) };
+  } finally { clearTimeout(timer); }
+}

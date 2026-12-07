@@ -1,7 +1,7 @@
 // Zinda Wazan backend: collects farmer sign-ups and weight calculations from the
 // app into a Cloudflare D1 database, and serves the owner's portal API.
 //
-// Public (called by the app):   POST /v1/farmer   POST /v1/calc
+// Public (called by the app):   POST /v1/farmer   POST /v1/calc   POST /v1/restore
 // Owner portal (cookie session): /admin/*   (the portal pages are static files in ../portal)
 //
 // The weight is always recalculated here from the shared estimator, so a row in the
@@ -19,6 +19,8 @@ const APP_ORIGINS = [
 ];
 const WRITES_PER_HOUR = 60;       // per network address, farmer + calc together
 const LOGIN_TRIES = 5;            // wrong passwords per address per 15 minutes
+const RESTORE_PER_HOUR = 5;       // restore attempts per network address per hour
+const RESTORE_PER_DAY = 20;       // and per 24 hours
 const LOGIN_TRIES_ALL = 40;       // wrong passwords from everyone per hour
 const SESSION_DAYS = 14;
 const PBKDF2_ROUNDS = 100000;
@@ -67,33 +69,68 @@ const peek = async (env, key, windowSeconds) =>
 const addressKey = async req => (await sha256('zw|' + (req.headers.get('cf-connecting-ip') || 'unknown'))).slice(0, 24);
 
 /* ---------- public: the app ---------- */
+// Accepts 03XXXXXXXXX, +923XXXXXXXXX, 923XXXXXXXXX, 00923XXXXXXXXX (spaces and dashes allowed); returns the 11 digits or null.
+const normMobile = m => { const d = String(m ?? '').replace(/[\s\-()]/g, '').replace(/^\+/, ''); const x = /^(?:0092|92)(3\d{9})$/.exec(d) || /^0(3\d{9})$/.exec(d); return x ? '0' + x[1] : null; };
+const showMobile = n => n.slice(0, 4) + ' ' + n.slice(4);
+
 async function saveFarmer(env, b) {
   if (!UUID.test(b.id || '')) return fail(400, 'bad-id');
-  const f = { farm: clean(b.farm, 80), owner: clean(b.owner, 80), mobile: clean(b.mobile, 24), city: clean(b.city, 60) };
-  if (!f.farm || !f.owner || !f.mobile || !f.city) return fail(400, 'missing-fields');
-  if (!/^[0-9+()\- ]{7,24}$/.test(f.mobile)) return fail(400, 'bad-mobile');
-  const t = now(), lang = b.lang === 'ur' ? 'ur' : 'en', ok = b.contactOk === true ? 1 : 0;   // contact only with a clear yes
-  await env.DB.prepare(`INSERT INTO farmers (id, farm, owner, mobile, city, lang, created_at, updated_at, contact_ok) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8)
-    ON CONFLICT(id) DO UPDATE SET farm = ?2, owner = ?3, mobile = ?4, city = ?5, lang = ?6, updated_at = ?7, contact_ok = ?8`)
-    .bind(b.id.toLowerCase(), f.farm, f.owner, f.mobile, f.city, lang, t, ok).run();
+  const f = { farm: clean(b.farm, 80), owner: clean(b.owner, 80), city: clean(b.city, 60) }, mn = normMobile(clean(b.mobile, 24));
+  if (!f.farm || !f.owner || !String(b.mobile ?? '').trim() || !f.city) return fail(400, 'missing-fields');
+  if (!mn) return fail(400, 'bad-mobile');
+  const t = now(), lang = b.lang === 'ur' ? 'ur' : 'en', ok = b.contactOk === true ? 1 : 0, id = b.id.toLowerCase();   // contact only with a clear yes
+  if (!await env.DB.prepare('SELECT 1 x FROM farmers WHERE id = ?1').bind(id).first()) {
+    // A new id with a mobile number that already has a farm: the same farmer on a new phone. Update that farm, keep one row.
+    const old = await env.DB.prepare('SELECT id FROM farmers WHERE mobile_n = ?1 ORDER BY created_at LIMIT 1').bind(mn).first();
+    if (old) {
+      await env.DB.batch([
+        env.DB.prepare('UPDATE farmers SET farm = ?2, owner = ?3, mobile = ?4, city = ?5, lang = ?6, updated_at = ?7, contact_ok = ?8 WHERE id = ?1').bind(old.id, f.farm, f.owner, showMobile(mn), f.city, lang, t, ok),
+        env.DB.prepare('INSERT OR REPLACE INTO aliases (alias_id, farmer_id) VALUES (?1, ?2)').bind(id, old.id)
+      ]);
+      return null;
+    }
+  }
+  await env.DB.prepare(`INSERT INTO farmers (id, farm, owner, mobile, city, lang, created_at, updated_at, contact_ok, mobile_n) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8, ?9)
+    ON CONFLICT(id) DO UPDATE SET farm = ?2, owner = ?3, mobile = ?4, city = ?5, lang = ?6, updated_at = ?7, contact_ok = ?8, mobile_n = ?9`)
+    .bind(id, f.farm, f.owner, showMobile(mn), f.city, lang, t, ok, mn).run();
   return null;
 }
 
 async function saveCalc(env, b, req) {
   if (!UUID.test(b.id || '')) return fail(400, 'bad-id');
-  const farmerId = b.farmerId == null ? null : String(b.farmerId).toLowerCase();
+  let farmerId = b.farmerId == null ? null : String(b.farmerId).toLowerCase();
   if (farmerId !== null && !UUID.test(farmerId)) return fail(400, 'bad-farmer');
+  if (farmerId) farmerId = (await env.DB.prepare('SELECT farmer_id FROM aliases WHERE alias_id = ?1').bind(farmerId).first())?.farmer_id ?? farmerId;   // a new phone's id points to the real farm
   const breed = Object.hasOwn(PROFILES, b.animal) ? findBreed(b.animal, b.breed) : null;
   if (!breed) return fail(400, 'bad-breed');
   const g = Number(b.girth), l = Number(b.length);
   if (!(g >= LIMITS.girth.min && g <= LIMITS.girth.max && l >= LIMITS.length.min && l <= LIMITS.length.max)) return fail(400, 'bad-measurements');
   const weight = Number(estimateWeight(b.animal, breed.key, g, l).toFixed(2));
   const t = now(), clientAt = Number.isFinite(Date.parse(b.at)) ? Math.floor(Date.parse(b.at) / 1000) : t;
+  const id = b.id.toLowerCase(), had = await env.DB.prepare('SELECT farmer_id FROM calcs WHERE id = ?1').bind(id).first();
+  if (had) {
+    // The same id again: a farmer correcting their own record. Anything else is ignored.
+    if (farmerId && had.farmer_id === farmerId) await env.DB.prepare('UPDATE calcs SET animal = ?2, breed = ?3, girth = ?4, length = ?5, density = ?6, weight = ?7, tag = ?8 WHERE id = ?1')
+      .bind(id, b.animal, breed.key, g, l, breed.d, weight, clean(b.tag, 40)).run();
+    return null;
+  }
   const res = await env.DB.prepare(`INSERT OR IGNORE INTO calcs (id, farmer_id, guest, animal, breed, girth, length, density, weight, tag, country, client_at, created_at)
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)`)
-    .bind(b.id.toLowerCase(), farmerId, farmerId ? 0 : 1, b.animal, breed.key, g, l, breed.d, weight, clean(b.tag, 40), clean(req.cf?.country, 2), Math.min(clientAt, t), t).run();
+    .bind(id, farmerId, farmerId ? 0 : 1, b.animal, breed.key, g, l, breed.d, weight, clean(b.tag, 40), clean(req.cf?.country, 2), Math.min(clientAt, t), t).run();
   if (farmerId && res.meta?.changes) await env.DB.prepare('UPDATE farmers SET calcs = calcs + 1, last_calc_at = ?2 WHERE id = ?1').bind(farmerId, t).run();
   return null;
+}
+
+// Gets a farm and its saved weights back on a new phone, with the mobile number.
+async function restore(req, env, body, origin) {
+  const h = cors(origin), mobile = normMobile(body.mobile), who = 'r:' + await addressKey(req);
+  if (await bump(env, who + ':h', 3600) > RESTORE_PER_HOUR || await bump(env, who + ':d', 86400) > RESTORE_PER_DAY) return fail(429, 'locked', h);
+  if (!mobile) return fail(400, 'bad-mobile', h);
+  const hit = await env.DB.prepare('SELECT id, farm, owner, mobile, city, lang, contact_ok FROM farmers WHERE mobile_n = ?1 ORDER BY created_at LIMIT 1').bind(mobile).first();
+  if (!hit) return fail(404, 'not-found', h);
+  const calcs = (await env.DB.prepare('SELECT id, animal, breed, girth, length, density, weight, tag, client_at FROM calcs WHERE farmer_id = ?1 ORDER BY client_at DESC LIMIT 200').bind(hit.id).all()).results
+    .map(c => ({ id: c.id, animal: c.animal, breed: c.breed, girth: c.girth, length: c.length, density: c.density, weight: c.weight, tag: c.tag, at: new Date(c.client_at * 1000).toISOString() }));
+  return json({ ok: true, farmer: { id: hit.id, farm: hit.farm, owner: hit.owner, mobile: hit.mobile, city: hit.city, lang: hit.lang, contactOk: hit.contact_ok === 1 }, calcs }, 200, h);
 }
 
 async function publicApi(req, env, path) {
@@ -103,6 +140,7 @@ async function publicApi(req, env, path) {
   if (req.method !== 'POST') return fail(405, 'method', cors(origin));
   const body = await readBody(req);
   if (!body) return fail(400, 'bad-body', cors(origin));
+  if (path === '/v1/restore') return restore(req, env, body, origin);
   if (await bump(env, 'w:' + await addressKey(req), 3600) > WRITES_PER_HOUR) return fail(429, 'slow-down', cors(origin));
   const bad = path === '/v1/farmer' ? await saveFarmer(env, body) : await saveCalc(env, body, req);
   if (bad) { for (const [k, v] of Object.entries(cors(origin))) bad.headers.set(k, v); return bad; }
@@ -234,7 +272,7 @@ async function adminApi(req, env, url) {
     return json({ ok: true, rows: rows.results.slice(0, PAGE), more: rows.results.length > PAGE });
   }
   if (path === '/admin/export/farmers.csv') {
-    const rows = await env.DB.prepare('SELECT f.*, (SELECT GROUP_CONCAT(DISTINCT animal) FROM calcs c WHERE c.farmer_id = f.id) animals FROM farmers f ORDER BY created_at DESC LIMIT 20000').all();
+    const rows = await env.DB.prepare('SELECT f.created_at, f.farm, f.owner, f.mobile, f.city, f.lang, f.contact_ok, f.calcs, f.last_calc_at, (SELECT GROUP_CONCAT(DISTINCT animal) FROM calcs c WHERE c.farmer_id = f.id) animals FROM farmers f ORDER BY created_at DESC LIMIT 20000').all();
     return csv('zinda-wazan-farmers.csv', ['Joined', 'Farm', 'Owner', 'Mobile', 'City', 'Language', 'Agreed to be contacted', 'Animals weighed', 'Calculations', 'Last calculation'],
       rows.results.map(r => [iso(r.created_at), r.farm, r.owner, r.mobile, r.city, r.lang, r.contact_ok ? 'yes' : 'no', r.animals || '', r.calcs, iso(r.last_calc_at)]));
   }
@@ -262,7 +300,7 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     try {
-      if (url.pathname === '/v1/farmer' || url.pathname === '/v1/calc') return await publicApi(req, env, url.pathname);
+      if (url.pathname === '/v1/farmer' || url.pathname === '/v1/calc' || url.pathname === '/v1/restore') return await publicApi(req, env, url.pathname);
       if (url.pathname.startsWith('/admin/')) return await adminApi(req, env, url);
       if (url.pathname === '/v1/health') return json({ ok: true, version: WORKER_VERSION });
       return portalFile(req, url.pathname);

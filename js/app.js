@@ -1,5 +1,5 @@
 import { PROFILES, ANIMALS, LIMITS, findBreed, estimateWeight, deriveWeights, validateMeasurements } from './estimator.js';
-import { send, flush, uuid } from './sync.js';
+import { send, flush, uuid, ask } from './sync.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -28,13 +28,22 @@ const TEXT = {
     benefit1: 'Weigh as many animals as you like.', benefit2: 'Every weight is saved, so you can see how each animal is growing.', benefit3: 'Send the weight report on WhatsApp in one tap.',
     benefit4: 'Keep the report as a picture, PDF or Excel file.', benefit5: 'Get updates and useful information on goat, cattle and dairy farming.',
     guestPoint1: 'You can weigh only 2 animals.', guestPoint2: 'Your weights are not saved and cannot be shared.',
+    historyShort: 'History', historyOpen: 'See my saved weights ({n})',
+    editRecord: 'Correct record', deleteRecord: 'Delete record', editNote: 'You are correcting a saved record. The old weight will be replaced.',
+    confirmDeleteRecord: 'Delete this saved weight?', recordDeleted: 'The record is deleted.', recordUpdated: 'The record is corrected.',
+    pdfSaved: 'PDF saved.', pdfFailed: 'Could not make the PDF. Please use Image.',
     guestTitle: 'Guest mode', guestUsed: '{n} of {max} free weights used.', guestLock: 'Sign up free to unlock unlimited weights, saved history, WhatsApp sharing, picture, PDF and Excel file.',
     signUp: 'Sign up free', contactOk: 'Khyber Traders may send me updates, useful information on goat, cattle and dairy farming, and product offers on WhatsApp or by phone.',
     promoTitle: 'Need medicine, vaccine or feed supplement for this animal?', promoText: 'Khyber Traders supplies veterinary medicines for cattle, buffalo, sheep and goats across Pakistan.',
     promoShop: 'See products on AnimalHealth.PK', promoAsk: 'Ask us on WhatsApp', promoChannel: 'Useful updates: WhatsApp Channel', promoVideo: 'Farm videos on YouTube', guestHistory: 'Saved weights are for signed-up farmers. Sign up free to keep every result here.',
     farm: 'Farm name', owner: 'Owner name', mobile: 'Mobile number', city: 'City', start: 'Start',
-    clearAll: 'Clear all saved data', profileError: 'Please fill in all four farm details.',
-    confirmClearAll: 'Clear your saved farm details and all saved weights?',
+    signOut: 'Sign out of this farm', forgetFarm: 'Remove this farm from this phone', confirmForget: 'Remove this farm and its saved weights from this phone?',
+    continueAs: 'Continue as {farm}', farmSaved: 'Saved on this phone',
+    tileRestore: 'I already have a farm', tileRestoreText: 'Get your farm and saved weights back with your mobile number.', tileRestoreGo: 'Get my farm back',
+    restoreTitle: 'Get your farm back', restoreIntro: 'Type the mobile number you used when you registered.', restoreBack: 'Back',
+    mobileBad: 'Write the mobile number like 0300 1234567. It must have 11 digits.', welcomeBack: 'Welcome back. {n} saved weights are restored.',
+    restoreOk: 'Your farm is back. {n} saved weights restored.', restoreNone: 'No farm is saved with this mobile number. Please register.', restoreLocked: 'Too many tries. Please try again after one hour.', restoreOffline: 'No internet. Please connect and try again.',
+    profileError: 'Please fill in all four farm details.',
     animalTitle: 'Choose the animal', editProfile: 'Edit farm details',
     breedTitle: 'Choose the breed', breedIntro: 'Pick the closest match. Each breed uses its own profile.', changeAnimal: 'Change animal',
     measureTitle: 'Measure the animal', girthShort: 'Heart girth', lengthShort: 'Body length', girth: 'Heart girth (G)', length: 'Body length (L)',
@@ -46,7 +55,7 @@ const TEXT = {
     tradeWeight: 'Trade weight', maunds: 'Maunds', meat: 'Meat estimate (~50%)', measurements: 'Girth × Length',
     tagShort: 'Tag ID', noTag: 'No tag', animal: 'Animal', breed: 'Breed', date: 'Date',
     formula: 'Formula', estimation: 'For reference only. Not a scale weight.',
-    share: 'Share result', whatsapp: 'WhatsApp', image: 'Image', pdf: 'PDF / Print', csv: 'Excel (CSV)',
+    share: 'Share result', whatsapp: 'WhatsApp', image: 'Image', pdf: 'PDF', csv: 'Excel (CSV)',
     newCalc: 'Weigh another animal', changeMeasure: 'Change measurements',
     historyTitle: 'Saved weights', clear: 'Clear', backToCalc: 'Back to calculator',
     noHistory: 'No weights saved yet. Each result you calculate is kept here on this phone.',
@@ -68,13 +77,22 @@ const TEXT = {
     benefit1: 'جتنے جانور چاہیں، ان کا وزن معلوم کریں۔', benefit2: 'ہر وزن محفوظ رہتا ہے، آپ دیکھ سکتے ہیں کہ جانور کتنا بڑھ رہا ہے۔', benefit3: 'وزن کی رپورٹ ایک بٹن سے واٹس ایپ پر بھیجیں۔',
     benefit4: 'رپورٹ کو تصویر، پی ڈی ایف یا ایکسل فائل میں محفوظ رکھیں۔', benefit5: 'گوٹ فارمنگ، کیٹل فارمنگ اور ڈیری فارمنگ کے بارے میں تازہ خبریں اور مفید معلومات پائیں۔',
     guestPoint1: 'آپ صرف 2 جانوروں کا وزن معلوم کر سکتے ہیں۔', guestPoint2: 'وزن محفوظ نہیں ہوتا اور شیئر نہیں کیا جا سکتا۔',
+    historyShort: 'ریکارڈ', historyOpen: 'میرے محفوظ وزن دیکھیں ({n})',
+    editRecord: 'ریکارڈ درست کریں', deleteRecord: 'ریکارڈ حذف کریں', editNote: 'آپ ایک محفوظ ریکارڈ درست کر رہے ہیں۔ پرانا وزن بدل جائے گا۔',
+    confirmDeleteRecord: 'یہ محفوظ وزن حذف کریں؟', recordDeleted: 'ریکارڈ حذف ہو گیا۔', recordUpdated: 'ریکارڈ درست ہو گیا۔',
+    pdfSaved: 'پی ڈی ایف محفوظ ہو گئی۔', pdfFailed: 'پی ڈی ایف نہیں بن سکی۔ تصویر استعمال کریں۔',
     guestTitle: 'مہمان موڈ', guestUsed: '{max} میں سے {n} مفت وزن استعمال ہو چکے۔', guestLock: 'لامحدود وزن، محفوظ ریکارڈ، واٹس ایپ شیئر، تصویر، پی ڈی ایف اور ایکسل فائل کے لیے مفت سائن اپ کریں۔',
     signUp: 'مفت سائن اپ کریں', contactOk: 'خیبر ٹریڈرز مجھے واٹس ایپ یا فون پر گوٹ فارمنگ، کیٹل فارمنگ اور ڈیری فارمنگ کی مفید معلومات، تازہ خبریں اور مصنوعات کی آفرز بھیج سکتا ہے۔',
     promoTitle: 'اس جانور کے لیے دوا، ویکسین یا فیڈ سپلیمنٹ چاہیے؟', promoText: 'خیبر ٹریڈرز پورے پاکستان میں گائے، بھینس، بھیڑ اور بکری کی ویٹرنری ادویات فراہم کرتا ہے۔',
     promoShop: 'ہماری ویب سائٹ پر پروڈکٹس دیکھیں', promoAsk: 'واٹس ایپ پر ہم سے پوچھیں', promoChannel: 'مفید معلومات: واٹس ایپ چینل', promoVideo: 'یوٹیوب پر فارم ویڈیوز', guestHistory: 'محفوظ وزن صرف سائن اپ کرنے والے فارمرز کے لیے ہیں۔ ہر نتیجہ یہاں رکھنے کے لیے مفت سائن اپ کریں۔',
     farm: 'فارم کا نام', owner: 'مالک کا نام', mobile: 'موبائل نمبر', city: 'شہر', start: 'شروع کریں',
-    clearAll: 'تمام محفوظ ڈیٹا صاف کریں', profileError: 'براہ کرم فارم کی چاروں معلومات مکمل کریں۔',
-    confirmClearAll: 'فارم کی معلومات اور تمام محفوظ وزن صاف کر دیں؟',
+    signOut: 'اس فارم سے باہر نکلیں', forgetFarm: 'اس فارم کو اس فون سے ہٹا دیں', confirmForget: 'کیا اس فارم اور اس کے محفوظ وزن کو اس فون سے ہٹا دیں؟',
+    continueAs: '{farm} کے طور پر جاری رکھیں', farmSaved: 'اس فون پر محفوظ ہے',
+    tileRestore: 'میرا فارم پہلے سے موجود ہے', tileRestoreText: 'اپنے موبائل نمبر سے اپنا فارم اور محفوظ وزن واپس لیں۔', tileRestoreGo: 'میرا فارم واپس لیں',
+    restoreTitle: 'اپنا فارم واپس لیں', restoreIntro: 'رجسٹر کرتے وقت جو موبائل نمبر دیا تھا وہ لکھیں۔', restoreBack: 'واپس جائیں',
+    mobileBad: 'موبائل نمبر اس طرح لکھیں: ⁦0300 1234567⁩۔ اس میں 11 ہندسے ہونے چاہییں۔', welcomeBack: 'خوش آمدید۔ آپ کے {n} محفوظ وزن بحال ہو گئے ہیں۔',
+    restoreOk: 'آپ کا فارم واپس آ گیا۔ {n} محفوظ وزن بحال ہوئے۔', restoreNone: 'اس موبائل نمبر پر کوئی فارم محفوظ نہیں ہے۔ براہ کرم رجسٹر کریں۔', restoreLocked: 'بہت زیادہ کوششیں ہو گئیں۔ براہ کرم ایک گھنٹے بعد دوبارہ کوشش کریں۔', restoreOffline: 'انٹرنیٹ نہیں ہے۔ براہ کرم جڑیں اور دوبارہ کوشش کریں۔',
+    profileError: 'براہ کرم فارم کی چاروں معلومات مکمل کریں۔',
     animalTitle: 'جانور منتخب کریں', editProfile: 'فارم کی معلومات بدلیں',
     breedTitle: 'نسل منتخب کریں', breedIntro: 'قریب ترین نسل چنیں۔ ہر نسل کا اپنا پروفائل ہے۔', changeAnimal: 'جانور بدلیں',
     measureTitle: 'جانور کی ناپ لیں', girthShort: 'دل کی گھیرائی', lengthShort: 'جسم کی لمبائی', girth: 'دل کی گھیرائی (G)', length: 'جسم کی لمبائی (L)',
@@ -114,7 +132,7 @@ const state = {
   profile: store.get('plw-profile'),
   guest: { on: false, used: 0, ...store.get('plw-guest') },
   animal: null, breed: null, result: null,
-  screen: null, returnTo: 'animal'
+  screen: null, returnTo: 'animal', signupOpen: false, restoreOpen: false
 };
 const GUEST_LIMIT = 2;
 const isGuest = () => !state.profile && state.guest.on;
@@ -160,6 +178,9 @@ function show(screen, { push = true, focus = true } = {}) {
   });
   if (screen === 'history') renderHistory();
   if (screen === 'profile') refreshGuest();
+  $('#editNote').hidden = !state.editId;
+  const saved = state.profile ? readHistory().length : 0;
+  $('#historyOpen').hidden = !saved; $('#historyOpenLabel').textContent = L('historyOpen', { n: saved });
   if (push) history.pushState({ screen }, '');
   window.scrollTo(0, 0);
   if (focus) [...$$(`[data-screen="${screen}"] h1`)].find(h => h.offsetParent)?.focus({ preventScroll: true });
@@ -172,10 +193,15 @@ window.addEventListener('popstate', e => show(e.state?.screen || (state.profile 
 function refreshGuest() {
   const guest = isGuest(), over = !state.profile && !guestLeft();
   $('#guestBtn').hidden = Boolean(state.profile) || over;
-  $('#guestNote').hidden = !over; $('#clearAll').hidden = !state.profile;
+  $('#guestNote').hidden = !over; $('#signOut').hidden = !state.profile;
   // First visit: the welcome tiles. The sign-up form opens from the Register tile.
-  const welcome = !state.profile && !state.signupOpen;
-  $('#welcome').hidden = !welcome; $('#signup').hidden = welcome;
+  const welcome = !state.profile && !state.signupOpen && !state.restoreOpen, restoring = !state.profile && state.restoreOpen;
+  $('#welcome').hidden = !welcome; $('#restore').hidden = !restoring; $('#signup').hidden = welcome || restoring;
+  const saved = state.profile ? null : store.get('plw-saved-farm');
+  $('#continueWrap').hidden = !saved?.farm;
+  if (saved?.farm) { $('#continueName').innerHTML = esc(L('continueAs', { farm: '\u0001' })).replace('\u0001', `<bdi>${esc(saved.farm)}</bdi>`); $('#continueSub').innerHTML = `<bdi>${esc(saved.owner)}</bdi> · <bdi>${esc(saved.city)}</bdi>`; }
+  $('#farmCard').hidden = !state.profile;
+  if (state.profile) { $('#farmCardName').innerHTML = `<bdi>${esc(state.profile.farm)}</bdi>`; $('#farmCardSub').innerHTML = `<bdi>${esc(state.profile.owner)}</bdi> · <bdi>${esc(state.profile.city)}</bdi>`; }
   $('#guestTile').hidden = over; $('#welcomeOver').hidden = !over;
   for (const b of $$('.lang-tile')) b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang));
   $('#guestLock').hidden = !guest;
@@ -212,17 +238,46 @@ $('#themeBtn').addEventListener('click', () => {
 /* ---------- profile ---------- */
 const PROFILE_FIELDS = ['farm', 'owner', 'mobile', 'city'];
 function fillProfile() { for (const f of PROFILE_FIELDS) $('#' + f).value = state.profile?.[f] || ''; $('#contactOk').checked = state.profile?.contactOk !== false; }
-$('#profileForm').addEventListener('submit', e => {
+// Mobile: 03XXXXXXXXX, +923XXXXXXXXX, 923XXXXXXXXX or 00923XXXXXXXXX (spaces and dashes allowed) -> "03XX XXXXXXX", or null.
+function cleanMobile(v) {
+  const d = String(v).replace(/[\s\-()]/g, '').replace(/^\+/, ''), x = /^(?:0092|92)(3\d{9})$/.exec(d) || /^0(3\d{9})$/.exec(d);
+  return x ? `0${x[1].slice(0, 3)} ${x[1].slice(3)}` : null;
+}
+// Adds restored records to this phone's history (by id, newest first) and takes over the farmer's id.
+function adoptFarm(id, calcs, profile) {
+  const back = (calcs || []).flatMap(c => {
+    const b = PROFILES[c.animal] && findBreed(c.animal, c.breed); if (!b) return [];
+    return [{ id: c.id, date: c.at, profile: { ...profile }, animalKey: c.animal, breedKey: b.key, animal: PROFILES[c.animal].en, breed: b.en, breedUr: b.ur, tag: c.tag || '', girth: c.girth, length: c.length, density: c.density, weight: c.weight }];
+  }).filter(validRecord);
+  const have = readHistory(), ids = new Set(have.map(r => r.id));
+  store.set('plw-history', [...have, ...back.filter(r => !ids.has(r.id))].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, HISTORY_LIMIT));
+  store.set('plw-id', id); state.profile = profile; state.guest.on = false; store.set('plw-guest', state.guest);
+  if (!store.set('plw-profile', profile)) toast(L('storageOff'));
+  store.del('plw-saved-farm');
+  return back.length;
+}
+$('#profileForm').addEventListener('submit', async e => {
   e.preventDefault();
   const p = Object.fromEntries(PROFILE_FIELDS.map(f => [f, $('#' + f).value.trim()]));
   const missing = PROFILE_FIELDS.filter(f => !p[f]);
+  const err = $('#profileError'), mobile = p.mobile && cleanMobile(p.mobile);
+  if (!missing.length && !mobile) missing.push('mobile');
   for (const f of PROFILE_FIELDS) $('#' + f).setAttribute('aria-invalid', String(missing.includes(f)));
-  const err = $('#profileError');
-  if (missing.length) { err.textContent = L('profileError'); err.hidden = false; $('#' + missing[0]).focus(); return; }
+  if (missing.length) { err.textContent = L(missing.length === 1 && p.mobile && !mobile ? 'mobileBad' : 'profileError'); err.hidden = false; $('#' + missing[0]).focus(); return; }
   err.hidden = true;
-  p.contactOk = $('#contactOk').checked;
-  state.profile = p; state.guest.on = false; store.set('plw-guest', state.guest);
-  if (!store.set('plw-profile', p)) toast(L('storageOff'));
+  p.mobile = $('#mobile').value = mobile; p.contactOk = $('#contactOk').checked;
+  const fresh = !state.profile, saved = fresh && store.get('plw-saved-farm');
+  // A different mobile number than the saved farm means a different farmer; the same number continues that farm.
+  if (saved) { if (cleanMobile(saved.mobile) !== mobile) wipeFarm(); else store.del('plw-saved-farm'); }
+  let back = null;
+  // A new registration first asks the server whether this mobile number already has a farm (a new phone).
+  if (fresh && !saved && navigator.onLine) {
+    const btn = $('#profileForm button[type=submit]'); btn.disabled = true;
+    try { const r = await ask('/v1/restore', { mobile }, 5000); if (r.status === 200 && r.data?.farmer?.id) back = r.data; } catch { /* offline: register as new */ }
+    btn.disabled = false;
+  }
+  if (back) { const n = adoptFarm(back.farmer.id, back.calcs, p); toast(L('welcomeBack', { n })); }
+  else { state.profile = p; state.guest.on = false; store.set('plw-guest', state.guest); if (!store.set('plw-profile', p)) toast(L('storageOff')); }
   syncFarmer();
   // A guest who signs up keeps the weight they just calculated.
   if (state.result && !state.result.profile?.farm) { state.result.profile = { ...p }; saveRecord(state.result); renderResult(); refreshGuest(); show('result'); return; }
@@ -239,12 +294,44 @@ for (const b of $$('.lang-tile')) b.addEventListener('click', () => { state.lang
 $('#registerTile').addEventListener('click', () => { state.signupOpen = true; show('profile', { push: false }); });
 $('#guestTile').addEventListener('click', () => $('#guestBtn').click());
 $('#guestBtn').addEventListener('click', () => { state.guest.on = true; store.set('plw-guest', state.guest); refreshGuest(); show('animal'); });
-$('#clearAll').addEventListener('click', () => {
-  if (!confirm(L('confirmClearAll'))) return;
-  store.del('plw-profile'); store.del('plw-history'); store.del('plw-sent');
-  Object.assign(state, { profile: null, animal: null, breed: null, result: null });
-  state.signupOpen = false; fillProfile(); $('#measureForm').reset(); renderAnimals();
+// Removes everything kept for one farmer on this phone (so a different farmer can register cleanly).
+const wipeFarm = () => { for (const k of ['plw-saved-farm', 'plw-history', 'plw-sent', 'plw-id']) store.del(k); };
+function resetFarmState() {
+  Object.assign(state, { profile: null, animal: null, breed: null, result: null, signupOpen: false, restoreOpen: false });
+  fillProfile(); $('#measureForm').reset(); renderAnimals(); refreshGuest();
+}
+$('#signOut').addEventListener('click', () => {
+  if (state.profile) store.set('plw-saved-farm', state.profile);
+  store.del('plw-profile'); resetFarmState();
   show('profile');
+});
+$('#continueTile').addEventListener('click', () => {
+  const p = store.get('plw-saved-farm'); if (!p?.farm) return;
+  state.profile = p; state.guest.on = false; store.set('plw-profile', p); store.del('plw-saved-farm');
+  fillProfile(); syncFarmer(); refreshGuest(); show('animal');
+});
+$('#forgetFarm').addEventListener('click', () => {
+  if (!confirm(L('confirmForget'))) return;
+  wipeFarm(); refreshGuest();
+});
+$('#restoreTile').addEventListener('click', () => { state.restoreOpen = true; state.signupOpen = false; $('#restoreError').hidden = true; show('profile', { push: false }); });
+$('#restoreBack').addEventListener('click', () => { state.restoreOpen = false; show('profile', { push: false }); });
+$('#restoreForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = $('#restoreError'), mobile = cleanMobile($('#rMobile').value), fail = k => { err.textContent = L(k); err.hidden = false; };
+  if (!mobile) return fail('mobileBad');
+  err.hidden = true;
+  let res; try { res = await ask('/v1/restore', { mobile }, 8000); } catch { return fail('restoreOffline'); }
+  const f = res.data?.farmer;
+  if (res.status === 404) return fail('restoreNone');
+  if (res.status === 429) return fail('restoreLocked');
+  if (res.status === 400) return fail('mobileBad');
+  if (res.status !== 200 || !f?.id) return fail('restoreOffline');
+  const profile = { farm: f.farm, owner: f.owner, mobile: f.mobile, city: f.city, contactOk: f.contactOk !== false };
+  const n = adoptFarm(f.id, res.data.calcs, profile);
+  store.set('plw-sent', JSON.stringify({ id: f.id, ...profile, lang: state.lang }));   // the server already has these details
+  $('#rMobile').value = ''; state.restoreOpen = false; fillProfile(); refreshGuest(); show('animal');
+  toast(L('restoreOk', { n }));
 });
 
 /* ---------- animal & breed ---------- */
@@ -312,14 +399,17 @@ $('#measureForm').addEventListener('submit', e => {
   if (!b) { show('animal'); return; }
   const g = Number(values.girth), l = Number(values.length);
   const weight = Number(fmt(estimateWeight(state.animal, state.breed, g, l)));
+  const old = state.editId ? readHistory().find(h => h.id === state.editId) : null;
+  state.editId = null;
   state.result = {
-    id: uuid(),
-    date: new Date().toISOString(), profile: { ...state.profile },
+    id: old ? old.id : uuid(),
+    date: old ? old.date : new Date().toISOString(), profile: old?.profile?.farm ? old.profile : { ...state.profile },
     animalKey: state.animal, breedKey: b.key, animal: PROFILES[state.animal].en, breed: b.en, breedUr: b.ur,
     tag: $('#tag').value.trim(), girth: g, length: l, density: b.d, weight
   };
   const r = state.result;
   if (isGuest()) { state.guest.used = (Number(state.guest.used) || 0) + 1; store.set('plw-guest', state.guest); }
+  else if (old) { store.set('plw-history', readHistory().map(h => h.id === r.id ? r : h)); toast(L('recordUpdated')); }
   else if (!saveRecord(r)) toast(L('storageOff'));
   send('/v1/calc', { id: r.id, farmerId: state.profile ? store.get('plw-id') : null, animal: r.animalKey, breed: r.breedKey, girth: g, length: l, tag: r.tag, at: r.date });
   renderResult(); refreshGuest(); show('result');
@@ -344,6 +434,9 @@ function resultRows(r) {
 }
 function renderResult() {
   const r = state.result; if (!r) return;
+  const saved = Boolean(r.id) && readHistory().some(h => h.id === r.id), key = animalKeyOf(r);
+  $('#editBtn').hidden = !saved || !key || !findBreed(key, r.breedKey);
+  $('#deleteBtn').hidden = !saved; $('#guestChange').hidden = saved;
   $('#resultCard').innerHTML = `
     <header class="report-head">
       <img src="./assets/brand/kt-monogram-yellow.png" width="38" height="36" alt="">
@@ -416,7 +509,7 @@ function exportCsv() {
 }
 
 /* ---------- image export (drawn on a canvas, shared as PNG) ---------- */
-async function buildImage(r) {
+async function buildImage(r, type = 'image/png') {
   const ur = state.lang === 'ur', W = 1080, H = 1350, M = 72;
   const URDU = 'Mehr, Manrope', URDU_HEAD = 'Aslam, Mehr, Archivo';
   const body = ur ? URDU : 'Manrope', display = ur ? URDU_HEAD : 'Archivo';
@@ -474,7 +567,7 @@ async function buildImage(r) {
   x.fillText(BRAND.site, M, H - 52);
   x.font = '700 28px Manrope'; x.fillStyle = '#fff'; x.textAlign = 'right';
   x.fillText(BRAND.phones.join('   ·   '), W - M, H - 52);
-  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), 'image/png'));
+  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), type, 0.92));
 }
 async function exportImage() {
   const r = state.result; if (!r) return;
@@ -491,13 +584,57 @@ async function exportImage() {
   finally { btn.disabled = false; }
 }
 
+// A real PDF file with the report picture on one page. Printing does not work on an iPhone
+// when the app is opened from the home screen or inside another app, a file always does.
+function makePdf(jpg, w, h) {
+  const enc = new TextEncoder(), parts = [], at = []; let len = 0;
+  const add = d => { const u = typeof d === 'string' ? enc.encode(d) : d; parts.push(u); len += u.length; };
+  const obj = (n, dict, stream) => { at[n] = len; add(`${n} 0 obj\n${dict}\n`); if (stream) { add('stream\n'); add(stream); add('\nendstream\n'); } add('endobj\n'); };
+  const pw = 540, ph = Math.round(pw * h / w), draw = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+  add('%PDF-1.4\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  obj(4, `<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`, jpg);
+  obj(5, `<< /Length ${draw.length} >>`, draw);
+  const xref = len;
+  add('xref\n0 6\n0000000000 65535 f \n' + [1, 2, 3, 4, 5].map(n => String(at[n]).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+async function exportPdf() {
+  const r = state.result; if (!r) return;
+  const btn = $('#pdfBtn'); btn.disabled = true;
+  try {
+    const jpg = new Uint8Array(await (await buildImage(r, 'image/jpeg')).arrayBuffer());
+    const blob = makePdf(jpg, 1080, 1350);
+    const file = new File([blob], 'livestock-weight.pdf', { type: 'application/pdf' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: L('shareHeading') }); return; }
+      catch (e) { if (e?.name === 'AbortError') return; }
+    }
+    download(file.name, blob); toast(L('pdfSaved'));
+  } catch { toast(L('pdfFailed')); }
+  finally { btn.disabled = false; }
+}
+
 $('#shareBtn').addEventListener('click', shareResult);
 $('#whatsappBtn').addEventListener('click', shareWhatsApp);
 $('#imageBtn').addEventListener('click', exportImage);
-$('#pdfBtn').addEventListener('click', () => window.print());
+$('#pdfBtn').addEventListener('click', exportPdf);
+$('#editBtn').addEventListener('click', () => {
+  const r = state.result, key = r && animalKeyOf(r), b = key && findBreed(key, r.breedKey); if (!b) return;
+  Object.assign(state, { editId: r.id, animal: key, breed: b.key });
+  $('#girth').value = r.girth; $('#length').value = r.length; $('#tag').value = r.tag || '';
+  showFieldErrors({}); renderAnimals(); renderBreeds(); renderContext(); show('measure');
+});
+$('#deleteBtn').addEventListener('click', () => {
+  const r = state.result; if (!r || !confirm(L('confirmDeleteRecord'))) return;
+  store.set('plw-history', readHistory().filter(h => h.id !== r.id));
+  state.result = null; state.editId = null; toast(L('recordDeleted')); show('history');
+});
 $('#csvBtn').addEventListener('click', exportCsv);
 $('#newBtn').addEventListener('click', () => {
-  Object.assign(state, { animal: null, breed: null, result: null });
+  Object.assign(state, { animal: null, breed: null, result: null, editId: null });
   $('#measureForm').reset(); showFieldErrors({}); renderAnimals(); show('animal');
 });
 
@@ -515,15 +652,16 @@ function renderHistory() {
 $('#historyList').addEventListener('click', e => {
   const row = e.target.closest('[data-index]'); if (!row) return;
   const r = readHistory()[Number(row.dataset.index)]; if (!r) return;
-  state.result = r; renderResult(); show('result');
+  state.result = r; state.editId = null; renderResult(); show('result');
 });
+$('#historyOpen').addEventListener('click', () => show('history'));
 $('#historyBtn').addEventListener('click', () => show('history'));
 $('#historyBack').addEventListener('click', () => show(state.returnTo));
 $('#clearHistory').addEventListener('click', () => {
   if (!confirm(L('confirmClearHistory'))) return;
   store.del('plw-history'); renderHistory(); toast(L('historyCleared'));
 });
-for (const b of $$('[data-go]')) b.addEventListener('click', () => { if (b.dataset.go === 'profile') state.signupOpen = true; show(b.dataset.go); });
+for (const b of $$('[data-go]')) b.addEventListener('click', () => { if (b.dataset.go === 'profile') { state.signupOpen = true; state.restoreOpen = false; } show(b.dataset.go); });
 
 /* ---------- start ---------- */
 fillProfile(); syncTheme(); applyLanguage(); syncFarmer(); flush();

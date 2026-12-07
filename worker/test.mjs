@@ -46,6 +46,20 @@ test('sending the same calculation twice does not count twice', async () => {
   assert.equal(env.DB.raw.prepare('SELECT calcs FROM farmers').get().calcs, 1);
 });
 
+test('a farmer can correct a saved record; nobody else can change it', async () => {
+  await call('/v1/calc', { method: 'POST', body: { ...calc, girth: 170, tag: 'A-2' }, origin: APP });
+  let row = env.DB.raw.prepare('SELECT * FROM calcs WHERE id = ?').get(CALC);
+  assert.equal(row.girth, 170); assert.equal(row.tag, 'A-2'); assert.equal(row.weight, 444.62);
+  await call('/v1/calc', { method: 'POST', body: { ...calc, girth: 150, farmerId: null }, origin: APP });
+  await call('/v1/calc', { method: 'POST', body: { ...calc, girth: 150, farmerId: '44444444-4444-4444-8444-444444444444' }, origin: APP });
+  assert.equal(env.DB.raw.prepare('SELECT girth FROM calcs WHERE id = ?').get(CALC).girth, 170);
+  await call('/v1/calc', { method: 'POST', body: calc, origin: APP });
+  row = env.DB.raw.prepare('SELECT * FROM calcs WHERE id = ?').get(CALC);
+  assert.equal(row.weight, 498.46); assert.equal(row.tag, 'A-1');
+  assert.equal(env.DB.raw.prepare('SELECT COUNT(*) n FROM calcs').get().n, 1);
+  assert.equal(env.DB.raw.prepare('SELECT calcs FROM farmers').get().calcs, 1);
+});
+
 test('a guest calculation is stored without a farmer', async () => {
   const r = await call('/v1/calc', { method: 'POST', body: { ...calc, id: '33333333-3333-4333-8333-333333333333', farmerId: null }, origin: APP });
   assert.equal(r.status, 200);
@@ -68,6 +82,56 @@ test('one address cannot flood the database', async () => {
   assert.equal(last.status, 429);
 });
 
+const RF = '55555555-5555-4555-8555-555555555555', RC = '66666666-6666-4666-8666-666666666666', RF2 = '77777777-7777-4777-8777-777777777777';
+const rfarmer = { id: RF, farm: 'Restore Farm', owner: 'Restore Owner', mobile: '0311-1234567', city: 'Lahore', lang: 'en', contactOk: false };
+const post = (path, body, o = {}) => call(path, { method: 'POST', body, origin: APP, ip: '2.2.2.2', ...o });
+const restore = (mobile, o = {}) => post('/v1/restore', { mobile }, o);
+const farmers = () => env.DB.raw.prepare('SELECT COUNT(*) n FROM farmers').get().n;
+
+test('the mobile number must be a valid Pakistani mobile; it is stored as 03XX XXXXXXX', async () => {
+  for (const m of ['12345', '0211 1234567', '0311 123456', '0311 12345678', '+93 311 1234567', 'abc']) assert.equal((await post('/v1/farmer', { ...rfarmer, mobile: m })).status, 400, m);
+  assert.equal((await post('/v1/farmer', { ...rfarmer, mobile: '' })).status, 400);
+  assert.equal((await post('/v1/farmer', { ...rfarmer, mobile: '+92 311 1234567' })).status, 200);
+  const row = env.DB.raw.prepare('SELECT * FROM farmers WHERE id = ?').get(RF);
+  assert.equal(row.mobile, '0311 1234567'); assert.equal(row.mobile_n, '03111234567');
+  assert.equal((await post('/v1/farmer', { ...rfarmer, mobile: '00923111234567' })).status, 200);
+  assert.equal(farmers(), 2);
+  await post('/v1/calc', { ...calc, id: RC, farmerId: RF, tag: 'R-1' });
+});
+
+test('the same mobile number on a new id keeps one farm and points the new id to it', async () => {
+  const r = await post('/v1/farmer', { ...rfarmer, id: RF2, farm: 'Renamed Farm', mobile: '923111234567' });
+  assert.equal(r.status, 200); assert.equal(farmers(), 2);
+  assert.equal(env.DB.raw.prepare('SELECT farm FROM farmers WHERE id = ?').get(RF).farm, 'Renamed Farm');
+  assert.equal(env.DB.raw.prepare('SELECT farmer_id FROM aliases WHERE alias_id = ?').get(RF2).farmer_id, RF);
+  const C2 = '88888888-8888-4888-8888-888888888888';
+  assert.equal((await post('/v1/calc', { ...calc, id: C2, farmerId: RF2, tag: 'R-2' })).status, 200);
+  const row = env.DB.raw.prepare('SELECT farmer_id, guest FROM calcs WHERE id = ?').get(C2);
+  assert.equal(row.farmer_id, RF); assert.equal(row.guest, 0);
+  await post('/v1/calc', { ...calc, id: C2, farmerId: RF2, tag: 'R-2' });
+  assert.equal(env.DB.raw.prepare('SELECT calcs FROM farmers WHERE id = ?').get(RF).calcs, 2);
+  await post('/v1/calc', { ...calc, id: C2, farmerId: RF2, girth: 170, tag: 'R-3' });   // the owner (by alias) may correct it
+  assert.equal(env.DB.raw.prepare('SELECT tag FROM calcs WHERE id = ?').get(C2).tag, 'R-3');
+});
+
+test('restore finds a farm by mobile number only; a stranger origin is refused', async () => {
+  const ip = '3.3.3.3';
+  assert.equal((await restore('0399 0000000', { ip })).status, 404);
+  assert.equal((await restore('12345', { ip })).status, 400);
+  assert.equal((await restore('0311 1234567', { origin: 'https://evil.example', ip })).status, 403);
+  const r = await restore('+92 311 1234567', { ip });
+  assert.equal(r.status, 200);
+  const d = await r.json();
+  assert.equal(d.farmer.id, RF); assert.equal(d.farmer.farm, 'Renamed Farm'); assert.equal(d.farmer.mobile, '0311 1234567'); assert.equal(d.farmer.contactOk, false);
+  assert.equal(d.calcs.length, 2); assert.ok(d.calcs.some(c => c.id === RC && c.tag === 'R-1' && c.weight === 498.46));
+  assert.ok(!Number.isNaN(Date.parse(d.calcs[0].at)));
+});
+
+test('restore is limited to 5 tries per hour from one address', async () => {
+  for (let i = 0; i < 5; i++) assert.equal((await restore('0399 0000000', { ip: '4.4.4.4' })).status, 404);
+  assert.equal((await restore('0311 1234567', { ip: '4.4.4.4' })).status, 429);
+});
+
 let cookie;
 test('the portal is closed until a password is set, and only once', async () => {
   assert.equal((await call('/admin/summary')).status, 401);
@@ -87,7 +151,7 @@ test('the portal is closed until a password is set, and only once', async () => 
 
 test('signed in, the owner sees the data', async () => {
   const s = await (await call('/admin/summary', { cookie })).json();
-  assert.equal(s.totals.farmers, 1); assert.equal(s.totals.calcs, 2); assert.equal(s.totals.guestCalcs, 1);
+  assert.equal(s.totals.farmers, 2); assert.equal(s.totals.calcs, 4); assert.equal(s.totals.guestCalcs, 1);
   const f = await (await call('/admin/farmers?q=karachi', { cookie })).json();
   assert.equal(f.rows.length, 1); assert.equal(f.rows[0].mobile, '0300 0000000');
   assert.equal((await (await call('/admin/farmers?q=%25zzz', { cookie })).json()).rows.length, 0);

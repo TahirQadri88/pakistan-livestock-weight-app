@@ -46,6 +46,20 @@ test('sending the same calculation twice does not count twice', async () => {
   assert.equal(env.DB.raw.prepare('SELECT calcs FROM farmers').get().calcs, 1);
 });
 
+test('a farmer can correct a saved record; nobody else can change it', async () => {
+  await call('/v1/calc', { method: 'POST', body: { ...calc, girth: 170, tag: 'A-2' }, origin: APP });
+  let row = env.DB.raw.prepare('SELECT * FROM calcs WHERE id = ?').get(CALC);
+  assert.equal(row.girth, 170); assert.equal(row.tag, 'A-2'); assert.equal(row.weight, 444.62);
+  await call('/v1/calc', { method: 'POST', body: { ...calc, girth: 150, farmerId: null }, origin: APP });
+  await call('/v1/calc', { method: 'POST', body: { ...calc, girth: 150, farmerId: '44444444-4444-4444-8444-444444444444' }, origin: APP });
+  assert.equal(env.DB.raw.prepare('SELECT girth FROM calcs WHERE id = ?').get(CALC).girth, 170);
+  await call('/v1/calc', { method: 'POST', body: calc, origin: APP });
+  row = env.DB.raw.prepare('SELECT * FROM calcs WHERE id = ?').get(CALC);
+  assert.equal(row.weight, 498.46); assert.equal(row.tag, 'A-1');
+  assert.equal(env.DB.raw.prepare('SELECT COUNT(*) n FROM calcs').get().n, 1);
+  assert.equal(env.DB.raw.prepare('SELECT calcs FROM farmers').get().calcs, 1);
+});
+
 test('a guest calculation is stored without a farmer', async () => {
   const r = await call('/v1/calc', { method: 'POST', body: { ...calc, id: '33333333-3333-4333-8333-333333333333', farmerId: null }, origin: APP });
   assert.equal(r.status, 200);

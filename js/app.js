@@ -28,6 +28,10 @@ const TEXT = {
     benefit1: 'Weigh as many animals as you like.', benefit2: 'Every weight is saved, so you can see how each animal is growing.', benefit3: 'Send the weight report on WhatsApp in one tap.',
     benefit4: 'Keep the report as a picture, PDF or Excel file.', benefit5: 'Get updates and useful information on goat, cattle and dairy farming.',
     guestPoint1: 'You can weigh only 2 animals.', guestPoint2: 'Your weights are not saved and cannot be shared.',
+    historyShort: 'History', historyOpen: 'See my saved weights ({n})',
+    editRecord: 'Correct record', deleteRecord: 'Delete record', editNote: 'You are correcting a saved record. The old weight will be replaced.',
+    confirmDeleteRecord: 'Delete this saved weight?', recordDeleted: 'The record is deleted.', recordUpdated: 'The record is corrected.',
+    pdfSaved: 'PDF saved.', pdfFailed: 'Could not make the PDF. Please use Image.',
     guestTitle: 'Guest mode', guestUsed: '{n} of {max} free weights used.', guestLock: 'Sign up free to unlock unlimited weights, saved history, WhatsApp sharing, picture, PDF and Excel file.',
     signUp: 'Sign up free', contactOk: 'Khyber Traders may send me updates, useful information on goat, cattle and dairy farming, and product offers on WhatsApp or by phone.',
     promoTitle: 'Need medicine, vaccine or feed supplement for this animal?', promoText: 'Khyber Traders supplies veterinary medicines for cattle, buffalo, sheep and goats across Pakistan.',
@@ -46,7 +50,7 @@ const TEXT = {
     tradeWeight: 'Trade weight', maunds: 'Maunds', meat: 'Meat estimate (~50%)', measurements: 'Girth × Length',
     tagShort: 'Tag ID', noTag: 'No tag', animal: 'Animal', breed: 'Breed', date: 'Date',
     formula: 'Formula', estimation: 'For reference only. Not a scale weight.',
-    share: 'Share result', whatsapp: 'WhatsApp', image: 'Image', pdf: 'PDF / Print', csv: 'Excel (CSV)',
+    share: 'Share result', whatsapp: 'WhatsApp', image: 'Image', pdf: 'PDF', csv: 'Excel (CSV)',
     newCalc: 'Weigh another animal', changeMeasure: 'Change measurements',
     historyTitle: 'Saved weights', clear: 'Clear', backToCalc: 'Back to calculator',
     noHistory: 'No weights saved yet. Each result you calculate is kept here on this phone.',
@@ -68,6 +72,10 @@ const TEXT = {
     benefit1: 'جتنے جانور چاہیں، ان کا وزن معلوم کریں۔', benefit2: 'ہر وزن محفوظ رہتا ہے، آپ دیکھ سکتے ہیں کہ جانور کتنا بڑھ رہا ہے۔', benefit3: 'وزن کی رپورٹ ایک بٹن سے واٹس ایپ پر بھیجیں۔',
     benefit4: 'رپورٹ کو تصویر، پی ڈی ایف یا ایکسل فائل میں محفوظ رکھیں۔', benefit5: 'گوٹ فارمنگ، کیٹل فارمنگ اور ڈیری فارمنگ کے بارے میں تازہ خبریں اور مفید معلومات پائیں۔',
     guestPoint1: 'آپ صرف 2 جانوروں کا وزن معلوم کر سکتے ہیں۔', guestPoint2: 'وزن محفوظ نہیں ہوتا اور شیئر نہیں کیا جا سکتا۔',
+    historyShort: 'ریکارڈ', historyOpen: 'میرے محفوظ وزن دیکھیں ({n})',
+    editRecord: 'ریکارڈ درست کریں', deleteRecord: 'ریکارڈ حذف کریں', editNote: 'آپ ایک محفوظ ریکارڈ درست کر رہے ہیں۔ پرانا وزن بدل جائے گا۔',
+    confirmDeleteRecord: 'یہ محفوظ وزن حذف کریں؟', recordDeleted: 'ریکارڈ حذف ہو گیا۔', recordUpdated: 'ریکارڈ درست ہو گیا۔',
+    pdfSaved: 'پی ڈی ایف محفوظ ہو گئی۔', pdfFailed: 'پی ڈی ایف نہیں بن سکی۔ تصویر استعمال کریں۔',
     guestTitle: 'مہمان موڈ', guestUsed: '{max} میں سے {n} مفت وزن استعمال ہو چکے۔', guestLock: 'لامحدود وزن، محفوظ ریکارڈ، واٹس ایپ شیئر، تصویر، پی ڈی ایف اور ایکسل فائل کے لیے مفت سائن اپ کریں۔',
     signUp: 'مفت سائن اپ کریں', contactOk: 'خیبر ٹریڈرز مجھے واٹس ایپ یا فون پر گوٹ فارمنگ، کیٹل فارمنگ اور ڈیری فارمنگ کی مفید معلومات، تازہ خبریں اور مصنوعات کی آفرز بھیج سکتا ہے۔',
     promoTitle: 'اس جانور کے لیے دوا، ویکسین یا فیڈ سپلیمنٹ چاہیے؟', promoText: 'خیبر ٹریڈرز پورے پاکستان میں گائے، بھینس، بھیڑ اور بکری کی ویٹرنری ادویات فراہم کرتا ہے۔',
@@ -160,6 +168,9 @@ function show(screen, { push = true, focus = true } = {}) {
   });
   if (screen === 'history') renderHistory();
   if (screen === 'profile') refreshGuest();
+  $('#editNote').hidden = !state.editId;
+  const saved = state.profile ? readHistory().length : 0;
+  $('#historyOpen').hidden = !saved; $('#historyOpenLabel').textContent = L('historyOpen', { n: saved });
   if (push) history.pushState({ screen }, '');
   window.scrollTo(0, 0);
   if (focus) [...$$(`[data-screen="${screen}"] h1`)].find(h => h.offsetParent)?.focus({ preventScroll: true });
@@ -312,14 +323,17 @@ $('#measureForm').addEventListener('submit', e => {
   if (!b) { show('animal'); return; }
   const g = Number(values.girth), l = Number(values.length);
   const weight = Number(fmt(estimateWeight(state.animal, state.breed, g, l)));
+  const old = state.editId ? readHistory().find(h => h.id === state.editId) : null;
+  state.editId = null;
   state.result = {
-    id: uuid(),
-    date: new Date().toISOString(), profile: { ...state.profile },
+    id: old ? old.id : uuid(),
+    date: old ? old.date : new Date().toISOString(), profile: old?.profile?.farm ? old.profile : { ...state.profile },
     animalKey: state.animal, breedKey: b.key, animal: PROFILES[state.animal].en, breed: b.en, breedUr: b.ur,
     tag: $('#tag').value.trim(), girth: g, length: l, density: b.d, weight
   };
   const r = state.result;
   if (isGuest()) { state.guest.used = (Number(state.guest.used) || 0) + 1; store.set('plw-guest', state.guest); }
+  else if (old) { store.set('plw-history', readHistory().map(h => h.id === r.id ? r : h)); toast(L('recordUpdated')); }
   else if (!saveRecord(r)) toast(L('storageOff'));
   send('/v1/calc', { id: r.id, farmerId: state.profile ? store.get('plw-id') : null, animal: r.animalKey, breed: r.breedKey, girth: g, length: l, tag: r.tag, at: r.date });
   renderResult(); refreshGuest(); show('result');
@@ -344,6 +358,9 @@ function resultRows(r) {
 }
 function renderResult() {
   const r = state.result; if (!r) return;
+  const saved = Boolean(r.id) && readHistory().some(h => h.id === r.id), key = animalKeyOf(r);
+  $('#editBtn').hidden = !saved || !key || !findBreed(key, r.breedKey);
+  $('#deleteBtn').hidden = !saved; $('#guestChange').hidden = saved;
   $('#resultCard').innerHTML = `
     <header class="report-head">
       <img src="./assets/brand/kt-monogram-yellow.png" width="38" height="36" alt="">
@@ -416,7 +433,7 @@ function exportCsv() {
 }
 
 /* ---------- image export (drawn on a canvas, shared as PNG) ---------- */
-async function buildImage(r) {
+async function buildImage(r, type = 'image/png') {
   const ur = state.lang === 'ur', W = 1080, H = 1350, M = 72;
   const URDU = 'Mehr, Manrope', URDU_HEAD = 'Aslam, Mehr, Archivo';
   const body = ur ? URDU : 'Manrope', display = ur ? URDU_HEAD : 'Archivo';
@@ -474,7 +491,7 @@ async function buildImage(r) {
   x.fillText(BRAND.site, M, H - 52);
   x.font = '700 28px Manrope'; x.fillStyle = '#fff'; x.textAlign = 'right';
   x.fillText(BRAND.phones.join('   ·   '), W - M, H - 52);
-  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), 'image/png'));
+  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), type, 0.92));
 }
 async function exportImage() {
   const r = state.result; if (!r) return;
@@ -491,13 +508,57 @@ async function exportImage() {
   finally { btn.disabled = false; }
 }
 
+// A real PDF file with the report picture on one page. Printing does not work on an iPhone
+// when the app is opened from the home screen or inside another app, a file always does.
+function makePdf(jpg, w, h) {
+  const enc = new TextEncoder(), parts = [], at = []; let len = 0;
+  const add = d => { const u = typeof d === 'string' ? enc.encode(d) : d; parts.push(u); len += u.length; };
+  const obj = (n, dict, stream) => { at[n] = len; add(`${n} 0 obj\n${dict}\n`); if (stream) { add('stream\n'); add(stream); add('\nendstream\n'); } add('endobj\n'); };
+  const pw = 540, ph = Math.round(pw * h / w), draw = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+  add('%PDF-1.4\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  obj(4, `<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`, jpg);
+  obj(5, `<< /Length ${draw.length} >>`, draw);
+  const xref = len;
+  add('xref\n0 6\n0000000000 65535 f \n' + [1, 2, 3, 4, 5].map(n => String(at[n]).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+async function exportPdf() {
+  const r = state.result; if (!r) return;
+  const btn = $('#pdfBtn'); btn.disabled = true;
+  try {
+    const jpg = new Uint8Array(await (await buildImage(r, 'image/jpeg')).arrayBuffer());
+    const blob = makePdf(jpg, 1080, 1350);
+    const file = new File([blob], 'livestock-weight.pdf', { type: 'application/pdf' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: L('shareHeading') }); return; }
+      catch (e) { if (e?.name === 'AbortError') return; }
+    }
+    download(file.name, blob); toast(L('pdfSaved'));
+  } catch { toast(L('pdfFailed')); }
+  finally { btn.disabled = false; }
+}
+
 $('#shareBtn').addEventListener('click', shareResult);
 $('#whatsappBtn').addEventListener('click', shareWhatsApp);
 $('#imageBtn').addEventListener('click', exportImage);
-$('#pdfBtn').addEventListener('click', () => window.print());
+$('#pdfBtn').addEventListener('click', exportPdf);
+$('#editBtn').addEventListener('click', () => {
+  const r = state.result, key = r && animalKeyOf(r), b = key && findBreed(key, r.breedKey); if (!b) return;
+  Object.assign(state, { editId: r.id, animal: key, breed: b.key });
+  $('#girth').value = r.girth; $('#length').value = r.length; $('#tag').value = r.tag || '';
+  showFieldErrors({}); renderAnimals(); renderBreeds(); renderContext(); show('measure');
+});
+$('#deleteBtn').addEventListener('click', () => {
+  const r = state.result; if (!r || !confirm(L('confirmDeleteRecord'))) return;
+  store.set('plw-history', readHistory().filter(h => h.id !== r.id));
+  state.result = null; state.editId = null; toast(L('recordDeleted')); show('history');
+});
 $('#csvBtn').addEventListener('click', exportCsv);
 $('#newBtn').addEventListener('click', () => {
-  Object.assign(state, { animal: null, breed: null, result: null });
+  Object.assign(state, { animal: null, breed: null, result: null, editId: null });
   $('#measureForm').reset(); showFieldErrors({}); renderAnimals(); show('animal');
 });
 
@@ -515,8 +576,9 @@ function renderHistory() {
 $('#historyList').addEventListener('click', e => {
   const row = e.target.closest('[data-index]'); if (!row) return;
   const r = readHistory()[Number(row.dataset.index)]; if (!r) return;
-  state.result = r; renderResult(); show('result');
+  state.result = r; state.editId = null; renderResult(); show('result');
 });
+$('#historyOpen').addEventListener('click', () => show('history'));
 $('#historyBtn').addEventListener('click', () => show('history'));
 $('#historyBack').addEventListener('click', () => show(state.returnTo));
 $('#clearHistory').addEventListener('click', () => {

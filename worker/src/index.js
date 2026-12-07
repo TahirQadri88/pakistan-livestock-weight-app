@@ -89,9 +89,16 @@ async function saveCalc(env, b, req) {
   if (!(g >= LIMITS.girth.min && g <= LIMITS.girth.max && l >= LIMITS.length.min && l <= LIMITS.length.max)) return fail(400, 'bad-measurements');
   const weight = Number(estimateWeight(b.animal, breed.key, g, l).toFixed(2));
   const t = now(), clientAt = Number.isFinite(Date.parse(b.at)) ? Math.floor(Date.parse(b.at) / 1000) : t;
+  const id = b.id.toLowerCase(), had = await env.DB.prepare('SELECT farmer_id FROM calcs WHERE id = ?1').bind(id).first();
+  if (had) {
+    // The same id again: a farmer correcting their own record. Anything else is ignored.
+    if (farmerId && had.farmer_id === farmerId) await env.DB.prepare('UPDATE calcs SET animal = ?2, breed = ?3, girth = ?4, length = ?5, density = ?6, weight = ?7, tag = ?8 WHERE id = ?1')
+      .bind(id, b.animal, breed.key, g, l, breed.d, weight, clean(b.tag, 40)).run();
+    return null;
+  }
   const res = await env.DB.prepare(`INSERT OR IGNORE INTO calcs (id, farmer_id, guest, animal, breed, girth, length, density, weight, tag, country, client_at, created_at)
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)`)
-    .bind(b.id.toLowerCase(), farmerId, farmerId ? 0 : 1, b.animal, breed.key, g, l, breed.d, weight, clean(b.tag, 40), clean(req.cf?.country, 2), Math.min(clientAt, t), t).run();
+    .bind(id, farmerId, farmerId ? 0 : 1, b.animal, breed.key, g, l, breed.d, weight, clean(b.tag, 40), clean(req.cf?.country, 2), Math.min(clientAt, t), t).run();
   if (farmerId && res.meta?.changes) await env.DB.prepare('UPDATE farmers SET calcs = calcs + 1, last_calc_at = ?2 WHERE id = ?1').bind(farmerId, t).run();
   return null;
 }

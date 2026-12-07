@@ -67,7 +67,7 @@ const TEXT = {
     historyTitle: 'Saved weights', clear: 'Delete all', backToCalc: 'Back to calculator',
     noHistory: 'No weights saved yet. Each result you calculate is kept here on this phone.',
     confirmClearHistory: 'Delete all saved weights?',
-    alsoFor: 'Also for:',
+    alsoFor: 'Includes:',
     source: "Method: Schaeffer's formula, tested on Pakistani cattle and Nili-Ravi buffalo. The breed divisors (D) are this app's own settings.",
     disclaimer: 'For reference only. This is an estimate, not a scale weight. Do not rely on it alone for buying, selling or medicine doses; confirm on a weighing scale or with your vet.',
     copied: 'Result copied. Paste it anywhere.', copyFailed: 'Could not copy. Please use WhatsApp instead.',
@@ -124,7 +124,7 @@ const TEXT = {
     historyTitle: 'محفوظ وزن', clear: 'سب حذف کریں', backToCalc: 'کیلکولیٹر پر واپس',
     noHistory: 'ابھی کوئی وزن محفوظ نہیں۔ ہر نتیجہ اسی فون میں یہاں محفوظ ہوتا ہے۔',
     confirmClearHistory: 'تمام محفوظ وزن حذف کریں؟',
-    alsoFor: 'ان کے لیے بھی:',
+    alsoFor: 'شامل نسلیں:',
     source: 'طریقہ: شیفر فارمولا، جو پاکستانی گائے اور نیلی راوی بھینس پر جانچا گیا ہے۔ نسل کے حساب سے تقسیم کا عدد اس ایپ کی اپنی ترتیب ہے۔',
     disclaimer: 'صرف اندازے کے لیے۔ یہ کانٹے کا وزن نہیں۔ خرید و فروخت یا دوا کی خوراک کے لیے صرف اسی پر انحصار نہ کریں؛ کانٹے پر وزن کریں یا اپنے ویٹرنری ڈاکٹر سے تصدیق کریں۔',
     copied: 'نتیجہ کاپی ہو گیا۔ کہیں بھی پیسٹ کریں۔', copyFailed: 'کاپی نہیں ہو سکا۔ براہ کرم واٹس ایپ استعمال کریں۔',
@@ -401,18 +401,23 @@ $('#animalGrid').addEventListener('click', e => {
 // Other common Pakistani breeds that use each profile. Names only: the divisors stay in estimator.js.
 const ALSO = {
   cattle: {
-    sahiwal: { en: 'Red Sindhi, Tharparkar, Dhanni, Bhagnari (Sibi), Dajal, Rojhan, Lohani, Achai, Brahman, Gir, Nelore, Guzera and their crosses', ur: 'ریڈ سندھی، تھرپارکر، دھنی، بھاگ ناڑی (سبی)، داجل، روجھان، لوہانی، اچئی، براہمن، گیر، نیلور، گزیرا اور ان کی کراس' },
-    crossbred: { en: 'Holstein, Jersey cross, Australian, Angus, Wagyu and other beef crosses', ur: 'ہولسٹین، جرسی کراس، آسٹریلین، اینگس، واگیو اور دوسری بیف کراس' }
+    sahiwal: { en: 'Sahiwal, Cholistani, Red Sindhi, Tharparkar, Dhanni, Bhagnari (Sibi), Dajal, Rojhan, Lohani, Achai, Brahman, Gir, Nelore, Guzera and their crosses', ur: 'ساہیوال، چولستانی، ریڈ سندھی، تھرپارکر، دھنی، بھاگ ناڑی (سبی)، داجل، روجھان، لوہانی، اچئی، براہمن، گیر، نیلور، گزیرا اور ان کی کراس' },
+    crossbred: { en: 'Friesian, Holstein, Jersey cross, Australian, Angus, Wagyu and other beef crosses', ur: 'فریزین، ہولسٹین، جرسی کراس، آسٹریلین، اینگس، واگیو اور دوسری بیف کراس' },
+    general: { en: 'Mixed desi cattle', ur: 'ملی جلی دیسی گائے' }
   },
-  buffalo: { general: { en: 'Azi Kheli and other local buffalo', ur: 'ازی خیلی اور دوسری مقامی بھینسیں' } },
+  buffalo: {
+    'nili-ravi': { en: 'Nili-Ravi, Kundi', ur: 'نیلی راوی، کُنڈی' },
+    general: { en: 'Azi Kheli and other local buffalo', ur: 'ازی خیلی اور دوسری مقامی بھینسیں' }
+  },
   sheep: {
+    'lohi-kajli': { en: 'Lohi, Kajli', ur: 'لوہی، کاجلی' },
     dumba: { en: 'Balkhi, Baluchi, Waziri, Hashtnagri', ur: 'بلخی، بلوچی، وزیری، ہشت نگری' },
-    general: { en: 'Thalli, Kachhi, Dorper cross', ur: 'تھلی، کچھی، ڈورپر کراس' }
+    general: { en: 'Thalli, Kachhi, Dorper cross and mixed desi sheep', ur: 'تھلی، کچھی، ڈورپر کراس اور ملی جلی دیسی بھیڑ' }
   },
   goat: {
-    teddy: { en: 'Barbari', ur: 'بربری' },
-    'beetal-rajanpuri': { en: 'Kamori, Nachi, Dera Din Panah, Makhi Cheeni', ur: 'کاموری، ناچی، ڈیرہ دین پناہ، مکھی چینی' },
-    general: { en: 'Boer, Saanen and their crosses', ur: 'بوئر، سانن اور ان کی کراس' }
+    teddy: { en: 'Teddy, Barbari', ur: 'ٹیڈی، بربری' },
+    'beetal-rajanpuri': { en: 'Beetal, Rajanpuri, Kamori, Nachi, Dera Din Panah, Makhi Cheeni', ur: 'بیٹل، راجن پوری، کاموری، ناچی، ڈیرہ دین پناہ، مکھی چینی' },
+    general: { en: 'Boer, Saanen, their crosses and mixed desi goats', ur: 'بوئر، سانن، ان کی کراس اور ملی جلی دیسی بکریاں' }
   }
 };
 function renderBreeds() {

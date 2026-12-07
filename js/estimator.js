@@ -17,32 +17,32 @@ export const PROFILES = Object.freeze({
   cattle: {
     en: 'Cattle', ur: 'گائے / بیل',
     breeds: [
-      { key: 'sahiwal', en: 'Sahiwal / Cholistani (Zebu)', ur: 'ساہیوال / چولستانی (کوہان والی)', d: 10840 },
-      { key: 'crossbred', en: 'Friesian / Crossbred', ur: 'فریزین / کراس بریڈ (فلیٹ بیک)', d: 10900 },
-      { key: 'general', en: 'General / Desi', ur: 'جنرل / دیسی (معیاری)', d: 10840 }
+      { key: 'sahiwal', en: 'Humped breeds (Zebu)', ur: 'کوہان والی نسلیں', d: 10840 },
+      { key: 'crossbred', en: 'Flat-back breeds and crosses', ur: 'فلیٹ بیک نسلیں اور کراس', d: 10900 },
+      { key: 'general', en: 'Other / not sure', ur: 'دوسری نسل / معلوم نہیں', d: 10840 }
     ]
   },
   buffalo: {
     en: 'Buffalo', ur: 'بھینس',
     breeds: [
-      { key: 'nili-ravi', en: 'Nili-Ravi / Kundi', ur: 'نیلی راوی / کُنڈی (بھاری نسل)', d: 10400 },
-      { key: 'general', en: 'General / Desi', ur: 'جنرل / دیسی (معیاری)', d: 10480 }
+      { key: 'nili-ravi', en: 'Heavy breeds', ur: 'بھاری نسلیں', d: 10400 },
+      { key: 'general', en: 'Other / not sure', ur: 'دوسری نسل / معلوم نہیں', d: 10480 }
     ]
   },
   sheep: {
     en: 'Sheep', ur: 'بھیڑ',
     breeds: [
-      { key: 'lohi-kajli', en: 'Lohi / Kajli', ur: 'لوہی / کاجلی (بڑا فریم)', d: 10840 },
-      { key: 'dumba', en: 'Dumba (Fat Tailed)', ur: 'دنبہ (چربی دار دُم)', d: 10600 },
-      { key: 'general', en: 'General / Desi', ur: 'جنرل / دیسی (معیاری)', d: 10840 }
+      { key: 'lohi-kajli', en: 'Large-frame breeds', ur: 'بڑے قد کی نسلیں', d: 10840 },
+      { key: 'dumba', en: 'Fat-tailed breeds (Dumba)', ur: 'دنبہ (چربی دار دُم)', d: 10600 },
+      { key: 'general', en: 'Other / not sure', ur: 'دوسری نسل / معلوم نہیں', d: 10840 }
     ]
   },
   goat: {
     en: 'Goat', ur: 'بکرا / بکری',
     breeds: [
-      { key: 'teddy', en: 'Teddy', ur: 'ٹیڈی (چھوٹا / ٹھوس)', d: 10500 },
-      { key: 'beetal-rajanpuri', en: 'Beetal / Rajanpuri', ur: 'بیٹل / راجن پوری (لمبا قد)', d: 10840 },
-      { key: 'general', en: 'General / Desi', ur: 'جنرل / دیسی (معیاری)', d: 10840 }
+      { key: 'teddy', en: 'Small, compact breeds', ur: 'چھوٹی اور ٹھوس نسلیں', d: 10500 },
+      { key: 'beetal-rajanpuri', en: 'Tall breeds', ur: 'لمبے قد کی نسلیں', d: 10840 },
+      { key: 'general', en: 'Other / not sure', ur: 'دوسری نسل / معلوم نہیں', d: 10840 }
     ]
   }
 });

@@ -401,17 +401,17 @@ $('#animalGrid').addEventListener('click', e => {
 // Other common Pakistani breeds that use each profile. Names only: the divisors stay in estimator.js.
 const ALSO = {
   cattle: {
-    sahiwal: { en: 'Red Sindhi, Tharparkar, Dhanni, Bhagnari, Dajal, Kankrej, Brahman cross', ur: 'ریڈ سندھی، تھرپارکر، دھنی، بھاگ ناڑی، داجل، کنکریج، براہمن کراس' },
+    sahiwal: { en: 'Red Sindhi, Tharparkar, Dhanni, Bhagnari, Dajal, Brahman cross', ur: 'ریڈ سندھی، تھرپارکر، دھنی، بھاگ ناڑی، داجل، براہمن کراس' },
     crossbred: { en: 'Holstein, Jersey cross, Australian', ur: 'ہولسٹین، جرسی کراس، آسٹریلین' }
   },
   buffalo: { general: { en: 'Azi Kheli and other local buffalo', ur: 'ازی خیلی اور دوسری مقامی بھینسیں' } },
   sheep: {
     dumba: { en: 'Balkhi, Baluchi, Waziri, Hashtnagri', ur: 'بلخی، بلوچی، وزیری، ہشت نگری' },
-    general: { en: 'Thalli, Kachhi, Buchi', ur: 'تھلی، کچھی، بوچی' }
+    general: { en: 'Thalli, Kachhi', ur: 'تھلی، کچھی' }
   },
   goat: {
     teddy: { en: 'Barbari', ur: 'بربری' },
-    'beetal-rajanpuri': { en: 'Kamori, Nachi, Dera Din Panah, Makhi Cheeni, Gulabi', ur: 'کاموری، ناچی، ڈیرہ دین پناہ، مکھی چینی، گلابی' }
+    'beetal-rajanpuri': { en: 'Kamori, Nachi, Dera Din Panah, Makhi Cheeni', ur: 'کاموری، ناچی، ڈیرہ دین پناہ، مکھی چینی' }
   }
 };
 function renderBreeds() {

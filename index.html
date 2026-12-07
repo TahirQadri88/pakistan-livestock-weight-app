@@ -120,7 +120,10 @@
         <h1 id="restoreTitle" tabindex="-1" data-i18n="restoreTitle">Get your farm back</h1>
         <p class="lead" data-i18n="restoreIntro">Type the mobile number you used when you registered.</p>
         <form id="restoreForm" class="fields" novalidate>
-          <div class="field"><label for="rMobile" data-i18n="mobile">Mobile number</label><input id="rMobile" name="rMobile" class="ltr" required maxlength="20" type="tel" inputmode="tel" autocomplete="tel" placeholder="03XX XXXXXXX" enterkeyhint="done"></div>
+          <div class="field"><label for="rMobile" data-i18n="mobile">Mobile number</label>
+          <div class="phone-row"><label class="sr-only" for="rCountry" data-i18n="country">Country</label><select id="rCountry" class="country" lang="en" dir="ltr"></select>
+          <input id="rMobile" name="rMobile" class="ltr" required maxlength="24" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="03XX XXXXXXX" enterkeyhint="done" dir="ltr" aria-describedby="rHelp"></div>
+          <small id="rHelp" class="help"></small></div>
           <p id="restoreError" class="error" role="alert" hidden></p>
           <button class="btn primary" type="submit"><span data-i18n="tileRestoreGo">Get my farm back</span><svg class="dir"><use href="#i-arrow"/></svg></button>
           <button id="restoreBack" class="btn text" type="button" data-i18n="restoreBack">Back</button>
@@ -132,7 +135,10 @@
       <form id="profileForm" class="fields" novalidate>
         <div class="field"><label for="farm" data-i18n="farm">Farm name</label><input id="farm" name="farm" required maxlength="80" autocomplete="organization" enterkeyhint="next"></div>
         <div class="field"><label for="owner" data-i18n="owner">Owner name</label><input id="owner" name="owner" required maxlength="80" autocomplete="name" enterkeyhint="next"></div>
-        <div class="field"><label for="mobile" data-i18n="mobile">Mobile number</label><input id="mobile" name="mobile" class="ltr" required maxlength="20" type="tel" inputmode="tel" autocomplete="tel" placeholder="03XX XXXXXXX" enterkeyhint="next"></div>
+        <div class="field"><label for="mobile" data-i18n="mobile">Mobile number</label>
+          <div class="phone-row"><label class="sr-only" for="country" data-i18n="country">Country</label><select id="country" class="country" lang="en" dir="ltr"></select>
+          <input id="mobile" name="mobile" class="ltr" required maxlength="24" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="03XX XXXXXXX" enterkeyhint="done" dir="ltr" aria-describedby="mobileHelp"></div>
+          <small id="mobileHelp" class="help"></small></div>
         <div class="field"><label for="city" data-i18n="city">City</label><input id="city" name="city" required maxlength="60" autocomplete="address-level2" enterkeyhint="done"></div>
         <label class="check" for="contactOk"><input id="contactOk" name="contactOk" type="checkbox" checked><span data-i18n="contactOk">Khyber Traders may send me updates, useful information on goat, cattle and dairy farming, and product offers on WhatsApp or by phone.</span></label>
         <p id="profileError" class="error" role="alert" hidden></p>

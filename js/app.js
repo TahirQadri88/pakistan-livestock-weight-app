@@ -1,5 +1,6 @@
 import { PROFILES, ANIMALS, LIMITS, findBreed, estimateWeight, deriveWeights, validateMeasurements } from './estimator.js';
 import { send, flush, uuid, ask } from './sync.js';
+import { normalizeMobile } from './mobile.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -41,6 +42,8 @@ const TEXT = {
     continueAs: 'Continue as {farm}', farmSaved: 'Saved on this phone',
     tileRestore: 'I already have a farm', tileRestoreText: 'Get your farm and saved weights back with your mobile number.', tileRestoreGo: 'Get my farm back',
     restoreTitle: 'Get your farm back', restoreIntro: 'Type the mobile number you used when you registered.', restoreBack: 'Back',
+    country: 'Country', phPk: '03XX XXXXXXX', phOther: '+countrycode number', mobileHelpPk: 'Write the number like 0300 1234567.', mobileHelpCc: 'Write your mobile number without the country code.', mobileHelpOther: 'Write the full number, starting with + and the country code.',
+    mobileBadCc: 'This mobile number is not correct. Check the country and the number.',
     mobileBad: 'Write the mobile number like 0300 1234567. It must have 11 digits.', welcomeBack: 'Welcome back. {n} saved weights are restored.',
     restoreOk: 'Your farm is back. {n} saved weights restored.', restoreNone: 'No farm is saved with this mobile number. Please register.', restoreLocked: 'Too many tries. Please try again after one hour.', restoreOffline: 'No internet. Please connect and try again.',
     profileError: 'Please fill in all four farm details.',
@@ -90,6 +93,8 @@ const TEXT = {
     continueAs: '{farm} کے طور پر جاری رکھیں', farmSaved: 'اس فون پر محفوظ ہے',
     tileRestore: 'میرا فارم پہلے سے موجود ہے', tileRestoreText: 'اپنے موبائل نمبر سے اپنا فارم اور محفوظ وزن واپس لیں۔', tileRestoreGo: 'میرا فارم واپس لیں',
     restoreTitle: 'اپنا فارم واپس لیں', restoreIntro: 'رجسٹر کرتے وقت جو موبائل نمبر دیا تھا وہ لکھیں۔', restoreBack: 'واپس جائیں',
+    country: 'ملک', phPk: '03XX XXXXXXX', phOther: '+ملک کا کوڈ اور نمبر', mobileHelpPk: 'نمبر اس طرح لکھیں: ⁦0300 1234567⁩۔', mobileHelpCc: 'اپنا موبائل نمبر ملک کے کوڈ کے بغیر لکھیں۔', mobileHelpOther: 'پورا نمبر لکھیں، جو + اور ملک کے کوڈ سے شروع ہو۔',
+    mobileBadCc: 'یہ موبائل نمبر درست نہیں ہے۔ ملک اور نمبر دیکھ لیں۔',
     mobileBad: 'موبائل نمبر اس طرح لکھیں: ⁦0300 1234567⁩۔ اس میں 11 ہندسے ہونے چاہییں۔', welcomeBack: 'خوش آمدید۔ آپ کے {n} محفوظ وزن بحال ہو گئے ہیں۔',
     restoreOk: 'آپ کا فارم واپس آ گیا۔ {n} محفوظ وزن بحال ہوئے۔', restoreNone: 'اس موبائل نمبر پر کوئی فارم محفوظ نہیں ہے۔ براہ کرم رجسٹر کریں۔', restoreLocked: 'بہت زیادہ کوششیں ہو گئیں۔ براہ کرم ایک گھنٹے بعد دوبارہ کوشش کریں۔', restoreOffline: 'انٹرنیٹ نہیں ہے۔ براہ کرم جڑیں اور دوبارہ کوشش کریں۔',
     profileError: 'براہ کرم فارم کی چاروں معلومات مکمل کریں۔',
@@ -223,7 +228,7 @@ function applyLanguage() {
   lb.firstElementChild.textContent = ur ? 'English' : 'اردو';
   lb.firstElementChild.lang = ur ? 'en' : 'ur';
   $('#steps').setAttribute('aria-label', ur ? 'پیش رفت' : 'Progress');
-  renderAnimals(); renderBreeds(); renderContext(); refreshGuest();
+  renderAnimals(); renderBreeds(); renderContext(); refreshGuest(); mobileHints();
   if (state.result) renderResult();
   if (state.screen === 'history') renderHistory();
 }
@@ -237,12 +242,35 @@ $('#themeBtn').addEventListener('click', () => {
 
 /* ---------- profile ---------- */
 const PROFILE_FIELDS = ['farm', 'owner', 'mobile', 'city'];
-function fillProfile() { for (const f of PROFILE_FIELDS) $('#' + f).value = state.profile?.[f] || ''; $('#contactOk').checked = state.profile?.contactOk !== false; }
-// Mobile: 03XXXXXXXXX, +923XXXXXXXXX, 923XXXXXXXXX or 00923XXXXXXXXX (spaces and dashes allowed) -> "03XX XXXXXXX", or null.
-function cleanMobile(v) {
-  const d = String(v).replace(/[\s\-()]/g, '').replace(/^\+/, ''), x = /^(?:0092|92)(3\d{9})$/.exec(d) || /^0(3\d{9})$/.exec(d);
-  return x ? `0${x[1].slice(0, 3)} ${x[1].slice(3)}` : null;
+function fillProfile() {
+  for (const f of PROFILE_FIELDS) $('#' + f).value = state.profile?.[f] || '';
+  const m = state.profile?.mobile;
+  if (m) {   // show the country and the national part, so the form reads like what was typed
+    const cc = state.profile.cc ?? ccOf(m);
+    $('#country').value = $('#rCountry').value = cc; store.set('plw-cc', cc);
+    $('#mobile').value = cc === '92' || !cc ? m : m.slice(1 + cc.length);
+  }
+  mobileHints();
+  $('#contactOk').checked = state.profile?.contactOk !== false;
 }
+// Mobile numbers: the shared rule is in mobile.js. Countries are proper names, so they stay in English.
+const COUNTRIES = [['92', 'Pakistan +92'], ['971', 'UAE +971'], ['966', 'Saudi Arabia +966'], ['974', 'Qatar +974'], ['968', 'Oman +968'], ['965', 'Kuwait +965'], ['973', 'Bahrain +973'],
+  ['93', 'Afghanistan +93'], ['91', 'India +91'], ['880', 'Bangladesh +880'], ['98', 'Iran +98'], ['44', 'UK +44'], ['1', 'USA / Canada +1'], ['61', 'Australia +61'], ['60', 'Malaysia +60'], ['90', 'Turkey +90'], ['', 'Other country']];
+const ccOf = m => m?.startsWith('+') ? (COUNTRIES.map(c => c[0]).filter(c => c && m.startsWith('+' + c)).sort((a, b) => b.length - a.length)[0] ?? '') : '92';
+const cleanMobile = (cc, v) => normalizeMobile(cc, v)?.mobile ?? null;
+const sameMobile = (a, b) => { const x = normalizeMobile('92', a), y = normalizeMobile('92', b); return Boolean(x && y && x.n === y.n); };
+function mobileHint(sel, input, help) {
+  const cc = $(sel).value;
+  input.placeholder = L(cc === '92' ? 'phPk' : cc ? 'mobile' : 'phOther');
+  $(help).textContent = L(cc === '92' ? 'mobileHelpPk' : cc ? 'mobileHelpCc' : 'mobileHelpOther');
+}
+const mobileBadKey = cc => cc === '92' ? 'mobileBad' : 'mobileBadCc';
+for (const [sel, inp, help] of [['#country', '#mobile', '#mobileHelp'], ['#rCountry', '#rMobile', '#rHelp']]) {
+  const el = $(sel); el.innerHTML = COUNTRIES.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+  el.value = store.get('plw-cc') ?? '92'; if (el.selectedIndex < 0) el.value = '92';
+  el.addEventListener('change', () => { store.set('plw-cc', el.value); $('#country').value = $('#rCountry').value = el.value; mobileHints(); });
+}
+function mobileHints() { mobileHint('#country', $('#mobile'), '#mobileHelp'); mobileHint('#rCountry', $('#rMobile'), '#rHelp'); }
 // Adds restored records to this phone's history (by id, newest first) and takes over the farmer's id.
 function adoptFarm(id, calcs, profile) {
   const back = (calcs || []).flatMap(c => {
@@ -260,15 +288,15 @@ $('#profileForm').addEventListener('submit', async e => {
   e.preventDefault();
   const p = Object.fromEntries(PROFILE_FIELDS.map(f => [f, $('#' + f).value.trim()]));
   const missing = PROFILE_FIELDS.filter(f => !p[f]);
-  const err = $('#profileError'), mobile = p.mobile && cleanMobile(p.mobile);
+  const err = $('#profileError'), cc = $('#country').value, mobile = p.mobile && cleanMobile(cc, p.mobile);
   if (!missing.length && !mobile) missing.push('mobile');
   for (const f of PROFILE_FIELDS) $('#' + f).setAttribute('aria-invalid', String(missing.includes(f)));
-  if (missing.length) { err.textContent = L(missing.length === 1 && p.mobile && !mobile ? 'mobileBad' : 'profileError'); err.hidden = false; $('#' + missing[0]).focus(); return; }
+  if (missing.length) { err.textContent = L(missing.length === 1 && p.mobile && !mobile ? mobileBadKey(cc) : 'profileError'); err.hidden = false; $('#' + missing[0]).focus(); return; }
   err.hidden = true;
-  p.mobile = $('#mobile').value = mobile; p.contactOk = $('#contactOk').checked;
+  p.mobile = mobile; p.cc = cc; $('#mobile').value = cc === '92' || !cc ? mobile : mobile.slice(1 + cc.length); store.set('plw-cc', cc); p.contactOk = $('#contactOk').checked;
   const fresh = !state.profile, saved = fresh && store.get('plw-saved-farm');
   // A different mobile number than the saved farm means a different farmer; the same number continues that farm.
-  if (saved) { if (cleanMobile(saved.mobile) !== mobile) wipeFarm(); else store.del('plw-saved-farm'); }
+  if (saved) { if (!sameMobile(saved.mobile, mobile)) wipeFarm(); else store.del('plw-saved-farm'); }
   let back = null;
   // A new registration first asks the server whether this mobile number already has a farm (a new phone).
   if (fresh && !saved && navigator.onLine) {
@@ -318,16 +346,16 @@ $('#restoreTile').addEventListener('click', () => { state.restoreOpen = true; st
 $('#restoreBack').addEventListener('click', () => { state.restoreOpen = false; show('profile', { push: false }); });
 $('#restoreForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const err = $('#restoreError'), mobile = cleanMobile($('#rMobile').value), fail = k => { err.textContent = L(k); err.hidden = false; };
-  if (!mobile) return fail('mobileBad');
+  const err = $('#restoreError'), cc = $('#rCountry').value, mobile = cleanMobile(cc, $('#rMobile').value), fail = k => { err.textContent = L(k); err.hidden = false; };
+  if (!mobile) return fail(mobileBadKey(cc));
   err.hidden = true;
   let res; try { res = await ask('/v1/restore', { mobile }, 8000); } catch { return fail('restoreOffline'); }
   const f = res.data?.farmer;
   if (res.status === 404) return fail('restoreNone');
   if (res.status === 429) return fail('restoreLocked');
-  if (res.status === 400) return fail('mobileBad');
+  if (res.status === 400) return fail(mobileBadKey(cc));
   if (res.status !== 200 || !f?.id) return fail('restoreOffline');
-  const profile = { farm: f.farm, owner: f.owner, mobile: f.mobile, city: f.city, contactOk: f.contactOk !== false };
+  const profile = { farm: f.farm, owner: f.owner, mobile: f.mobile, city: f.city, cc: ccOf(f.mobile), contactOk: f.contactOk !== false };
   const n = adoptFarm(f.id, res.data.calcs, profile);
   store.set('plw-sent', JSON.stringify({ id: f.id, ...profile, lang: state.lang }));   // the server already has these details
   $('#rMobile').value = ''; state.restoreOpen = false; fillProfile(); refreshGuest(); show('animal');

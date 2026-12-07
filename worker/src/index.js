@@ -7,6 +7,7 @@
 // The weight is always recalculated here from the shared estimator, so a row in the
 // database can never disagree with the app's formula.
 import { PROFILES, LIMITS, findBreed, estimateWeight } from '../../js/estimator.js';
+import { normalizeMobile } from '../../js/mobile.js';
 import { FILES } from './portal-files.js';
 
 const WORKER_VERSION = '1.0.0';
@@ -69,22 +70,22 @@ const peek = async (env, key, windowSeconds) =>
 const addressKey = async req => (await sha256('zw|' + (req.headers.get('cf-connecting-ip') || 'unknown'))).slice(0, 24);
 
 /* ---------- public: the app ---------- */
-// Accepts 03XXXXXXXXX, +923XXXXXXXXX, 923XXXXXXXXX, 00923XXXXXXXXX (spaces and dashes allowed); returns the 11 digits or null.
-const normMobile = m => { const d = String(m ?? '').replace(/[\s\-()]/g, '').replace(/^\+/, ''); const x = /^(?:0092|92)(3\d{9})$/.exec(d) || /^0(3\d{9})$/.exec(d); return x ? '0' + x[1] : null; };
-const showMobile = n => n.slice(0, 4) + ' ' + n.slice(4);
+// The app sends the number already normalised; it is checked again here with the same shared rule (Pakistani 03 / +92 / 0092 forms and +digits for other countries).
+const readMobile = m => normalizeMobile('92', clean(m, 24));
 
 async function saveFarmer(env, b) {
   if (!UUID.test(b.id || '')) return fail(400, 'bad-id');
-  const f = { farm: clean(b.farm, 80), owner: clean(b.owner, 80), city: clean(b.city, 60) }, mn = normMobile(clean(b.mobile, 24));
+  const f = { farm: clean(b.farm, 80), owner: clean(b.owner, 80), city: clean(b.city, 60) }, mm = readMobile(b.mobile);
   if (!f.farm || !f.owner || !String(b.mobile ?? '').trim() || !f.city) return fail(400, 'missing-fields');
-  if (!mn) return fail(400, 'bad-mobile');
+  if (!mm) return fail(400, 'bad-mobile');
+  const mn = mm.n;
   const t = now(), lang = b.lang === 'ur' ? 'ur' : 'en', ok = b.contactOk === true ? 1 : 0, id = b.id.toLowerCase();   // contact only with a clear yes
   if (!await env.DB.prepare('SELECT 1 x FROM farmers WHERE id = ?1').bind(id).first()) {
     // A new id with a mobile number that already has a farm: the same farmer on a new phone. Update that farm, keep one row.
     const old = await env.DB.prepare('SELECT id FROM farmers WHERE mobile_n = ?1 ORDER BY created_at LIMIT 1').bind(mn).first();
     if (old) {
       await env.DB.batch([
-        env.DB.prepare('UPDATE farmers SET farm = ?2, owner = ?3, mobile = ?4, city = ?5, lang = ?6, updated_at = ?7, contact_ok = ?8 WHERE id = ?1').bind(old.id, f.farm, f.owner, showMobile(mn), f.city, lang, t, ok),
+        env.DB.prepare('UPDATE farmers SET farm = ?2, owner = ?3, mobile = ?4, city = ?5, lang = ?6, updated_at = ?7, contact_ok = ?8 WHERE id = ?1').bind(old.id, f.farm, f.owner, mm.mobile, f.city, lang, t, ok),
         env.DB.prepare('INSERT OR REPLACE INTO aliases (alias_id, farmer_id) VALUES (?1, ?2)').bind(id, old.id)
       ]);
       return null;
@@ -92,7 +93,7 @@ async function saveFarmer(env, b) {
   }
   await env.DB.prepare(`INSERT INTO farmers (id, farm, owner, mobile, city, lang, created_at, updated_at, contact_ok, mobile_n) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8, ?9)
     ON CONFLICT(id) DO UPDATE SET farm = ?2, owner = ?3, mobile = ?4, city = ?5, lang = ?6, updated_at = ?7, contact_ok = ?8, mobile_n = ?9`)
-    .bind(id, f.farm, f.owner, showMobile(mn), f.city, lang, t, ok, mn).run();
+    .bind(id, f.farm, f.owner, mm.mobile, f.city, lang, t, ok, mn).run();
   return null;
 }
 
@@ -123,7 +124,7 @@ async function saveCalc(env, b, req) {
 
 // Gets a farm and its saved weights back on a new phone, with the mobile number.
 async function restore(req, env, body, origin) {
-  const h = cors(origin), mobile = normMobile(body.mobile), who = 'r:' + await addressKey(req);
+  const h = cors(origin), mobile = readMobile(body.mobile)?.n, who = 'r:' + await addressKey(req);
   if (await bump(env, who + ':h', 3600) > RESTORE_PER_HOUR || await bump(env, who + ':d', 86400) > RESTORE_PER_DAY) return fail(429, 'locked', h);
   if (!mobile) return fail(400, 'bad-mobile', h);
   const hit = await env.DB.prepare('SELECT id, farm, owner, mobile, city, lang, contact_ok FROM farmers WHERE mobile_n = ?1 ORDER BY created_at LIMIT 1').bind(mobile).first();

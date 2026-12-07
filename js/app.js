@@ -116,7 +116,7 @@ const TEXT = {
     formula: 'فارمولا', estimation: 'صرف اندازے کے لیے۔ یہ کانٹے کا وزن نہیں۔',
     share: 'نتیجہ شیئر کریں', whatsapp: 'واٹس ایپ', image: 'تصویر', pdf: 'پی ڈی ایف', csv: 'ایکسل فائل',
     newCalc: 'دوسرے جانور کا وزن', changeMeasure: 'ناپ بدلیں',
-    farmReport: 'فارم رپورٹ', pdfReport: 'پی ڈی ایف رپورٹ', farmReportTitle: 'فارم وزن رپورٹ', colNo: 'نمبر', colGirth: 'گھیر', colLength: 'لمبائی', colWeight: 'وزن',
+    farmReport: 'فارم رپورٹ', pdfReport: 'پی ڈی ایف رپورٹ', farmReportTitle: 'فارم وزن رپورٹ', colNo: 'نمبر', colGirth: 'گھیرائی', colLength: 'لمبائی', colWeight: 'وزن',
     reportDate: 'رپورٹ کی تاریخ', animalsCount: 'جانور', totalWeight: 'کل زندہ وزن', avgWeight: 'اوسط وزن', byType: 'جانور کی قسم', pageOf: 'صفحہ {n} از {t}', tagWord: 'ٹیگ نمبر',
     historyTitle: 'محفوظ وزن', clear: 'سب حذف کریں', backToCalc: 'کیلکولیٹر پر واپس',
     noHistory: 'ابھی کوئی وزن محفوظ نہیں۔ ہر نتیجہ اسی فون میں یہاں محفوظ ہوتا ہے۔',
@@ -554,7 +554,7 @@ function exportCsv() {
 // Tag pill in the top corner opposite the logo: yellow outline and text on the black band.
 // The label and the number are drawn apart so the number always reads left to right.
 function drawTagBadge(x, tag, ur, W, M, { body, display }) {
-  const lf = `800 ${ur ? 30 : 28}px ${ur ? display : body}`, nf = '800 36px Archivo', h = 68, y = 48, pad = 26, gap = 14;
+  const lf = `800 ${ur ? 30 : 28}px ${ur ? display : body}`, nf = '800 36px Archivo', h = 68, y = (ur ? 92 : 98) - 34, pad = 26, gap = 14;
   x.textBaseline = 'middle'; x.font = lf; x.direction = ur ? 'rtl' : 'ltr';
   const label = L('tagWord'), lw = x.measureText(label).width;
   x.font = nf; x.direction = 'ltr';
@@ -703,7 +703,7 @@ async function buildFarmReportPages(list) {
   for (const r of list) { const k = animalKeyOf(r) || r.animal || '-'; counts.set(k, (counts.get(k) || 0) + 1); }
   const typeRows = [...counts.entries()].map(([k, n]) => [PROFILES[k] ? PROFILES[k][state.lang] : String(k), n]);
   const SUM_H = 190 + 70 + typeRows.length * 48 + 30;
-  const FOOT = H - 110, LIMIT = FOOT - 20, FIRST_Y = 500, NEXT_Y = 230;
+  const FOOT = H - 110, LIMIT = FOOT - 20, FIRST_Y = 514, NEXT_Y = 230;
   const first = Math.floor((LIMIT - FIRST_Y) / RH), next = Math.floor((LIMIT - NEXT_Y) / RH);
   const chunks = []; let i = 0;
   while (i < list.length) { const cap = chunks.length ? next : first; chunks.push(list.slice(i, i + cap)); i += cap; }
@@ -734,9 +734,18 @@ async function buildFarmReportPages(list) {
       const fields = [[L('farm'), prof.farm], [L('owner'), prof.owner], [L('city'), prof.city], [L('mobile'), prof.mobile], [L('reportDate'), shortDate(new Date().toISOString())]];
       const cw = TW / 3;
       fields.forEach(([k, v], n) => {
-        const col = n % 3, row = Math.floor(n / 3), px = ur ? W - M - col * cw : M + col * cw, yy = 250 + row * 100;
-        t(k, px, yy, `500 ${ur ? 22 : 22}px ${body}`, '#6B675C', side);
-        t(v || '-', px, yy + 44, `700 ${hasAr(String(v)) ? 30 : 30}px ${hasAr(String(v || '')) ? URDU : 'Manrope'}`, '#141414', side, cw - 24);
+        const col = n % 3, row = Math.floor(n / 3), px = ur ? W - M - col * cw : M + col * cw, yy = 250 + row * 112;
+        t(k, px, yy, `500 22px ${body}`, '#6B675C', side);
+        const vs = String(v || '-'), vf = hasAr(vs) ? URDU : 'Manrope';
+        x.font = `700 30px ${vf}`;
+        if (x.measureText(vs).width <= cw - 24) t(vs, px, yy + 44, `700 30px ${vf}`, '#141414', side);
+        else { // too long for one line: two lines at a smaller size, cut with an ellipsis only if still too long
+          const f = `700 26px ${vf}`, words = vs.split(' '), lines = ['']; x.font = f;
+          for (const wd of words) { const tryLine = lines.at(-1) ? lines.at(-1) + ' ' + wd : wd; if (x.measureText(tryLine).width <= cw - 24 || !lines.at(-1)) lines[lines.length - 1] = tryLine; else lines.push(wd); }
+          const rest = lines.slice(1).join(' ');
+          t(lines[0], px, yy + 36, f, '#141414', side, cw - 24);
+          if (rest) t(rest, px, yy + 68, f, '#141414', side, cw - 24);
+        }
       });
       y = FIRST_Y - 70;
     } else y = NEXT_Y - 70;
@@ -844,7 +853,7 @@ function renderHistory() {
   box.innerHTML = !list.length ? `<p class="empty">${esc(L(state.profile ? 'noHistory' : 'guestHistory'))}</p>` : list.map((r, i) =>
     `<button type="button" class="history-row" data-index="${i}">
       <span class="h-main"><strong>${esc(animalName(r))} · ${esc(breedName(r))}</strong>
-      <small dir="ltr">${esc(r.tag || '—')} · G ${r.girth} × L ${r.length} cm · ${esc(fmtDate(r.date))}</small></span>
+      <small dir="ltr"><span>${esc(r.tag || '—')}</span> <span>G ${r.girth} × L ${r.length} cm</span> <span>${esc(fmtDate(r.date))}</span></small></span>
       <span class="h-weight" dir="ltr">${fmt(r.weight)} <i>KG</i></span>
     </button>`).join('');
 }

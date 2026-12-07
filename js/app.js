@@ -410,7 +410,7 @@ const ALSO = {
     general: { en: 'Thalli, Kachhi', ur: 'تھلی، کچھی' }
   },
   goat: {
-    teddy: { en: 'Barbari', ur: 'بربری' },
+    teddy: { en: 'Barbari, Boer and Boer cross', ur: 'بربری، بوئر اور بوئر کراس' },
     'beetal-rajanpuri': { en: 'Kamori, Nachi, Dera Din Panah, Makhi Cheeni', ur: 'کاموری، ناچی، ڈیرہ دین پناہ، مکھی چینی' }
   }
 };

@@ -82,6 +82,7 @@ h1{font:800 27px/1.15 var(--font-display);letter-spacing:-.015em;margin-bottom:8
 .lead{color:var(--muted);font-size:15px;margin-bottom:20px}
 .title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
 .title-row h1{margin:0}
+.disclaimer.source{margin-top:8px}
 .disclaimer{margin:16px 6px 0;color:var(--muted);font-size:13px;text-align:center}
 
 /* ---------- progress ---------- */

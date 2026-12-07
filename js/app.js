@@ -11,7 +11,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
   del(k) { try { localStorage.removeItem(k); } catch { /* storage unavailable */ } }
 };
-const HISTORY_LIMIT = 30;
+const HISTORY_LIMIT = 200;
 const validRecord = r => r && typeof r === 'object' && Number.isFinite(r.weight) && Number.isFinite(r.girth) && Number.isFinite(r.length) && typeof r.date === 'string';
 const readHistory = () => { const a = store.get('plw-history'); return Array.isArray(a) ? a.filter(validRecord) : []; };
 const saveRecord = rec => store.set('plw-history', [rec, ...readHistory().filter(r => r.id !== rec.id)].slice(0, HISTORY_LIMIT));
@@ -66,6 +66,7 @@ const TEXT = {
     historyTitle: 'Saved weights', clear: 'Delete all', backToCalc: 'Back to calculator',
     noHistory: 'No weights saved yet. Each result you calculate is kept here on this phone.',
     confirmClearHistory: 'Delete all saved weights?',
+    source: "Method: Schaeffer's formula, tested on Pakistani cattle and Nili-Ravi buffalo. The breed divisors (D) are this app's own settings.",
     disclaimer: 'For reference only. This is an estimate, not a scale weight. Do not rely on it alone for buying, selling or medicine doses; confirm on a weighing scale or with your vet.',
     copied: 'Result copied. Paste it anywhere.', copyFailed: 'Could not copy. Please use WhatsApp instead.',
     imageSaved: 'Image saved.', imageFailed: 'Could not make the image. Please try PDF.',
@@ -120,6 +121,7 @@ const TEXT = {
     historyTitle: 'محفوظ وزن', clear: 'سب حذف کریں', backToCalc: 'کیلکولیٹر پر واپس',
     noHistory: 'ابھی کوئی وزن محفوظ نہیں۔ ہر نتیجہ اسی فون میں یہاں محفوظ ہوتا ہے۔',
     confirmClearHistory: 'تمام محفوظ وزن حذف کریں؟',
+    source: 'طریقہ: شیفر فارمولا، جو پاکستانی گائے اور نیلی راوی بھینس پر جانچا گیا ہے۔ نسل کے حساب سے تقسیم کا عدد اس ایپ کی اپنی ترتیب ہے۔',
     disclaimer: 'صرف اندازے کے لیے۔ یہ کانٹے کا وزن نہیں۔ خرید و فروخت یا دوا کی خوراک کے لیے صرف اسی پر انحصار نہ کریں؛ کانٹے پر وزن کریں یا اپنے ویٹرنری ڈاکٹر سے تصدیق کریں۔',
     copied: 'نتیجہ کاپی ہو گیا۔ کہیں بھی پیسٹ کریں۔', copyFailed: 'کاپی نہیں ہو سکا۔ براہ کرم واٹس ایپ استعمال کریں۔',
     imageSaved: 'تصویر محفوظ ہو گئی۔', imageFailed: 'تصویر نہیں بن سکی۔ براہ کرم پی ڈی ایف آزمائیں۔',

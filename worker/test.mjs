@@ -89,7 +89,7 @@ const restore = (mobile, o = {}) => post('/v1/restore', { mobile }, o);
 const farmers = () => env.DB.raw.prepare('SELECT COUNT(*) n FROM farmers').get().n;
 
 test('the mobile number must be a valid Pakistani mobile; it is stored as 03XX XXXXXXX', async () => {
-  for (const m of ['12345', '0211 1234567', '0311 123456', '0311 12345678', '+93 311 1234567', 'abc']) assert.equal((await post('/v1/farmer', { ...rfarmer, mobile: m })).status, 400, m);
+  for (const m of ['12345', '0211 1234567', '0311 123456', '0311 12345678', '+92 21 1234567', '+12', '+1234567890123456', 'abc']) assert.equal((await post('/v1/farmer', { ...rfarmer, mobile: m })).status, 400, m);
   assert.equal((await post('/v1/farmer', { ...rfarmer, mobile: '' })).status, 400);
   assert.equal((await post('/v1/farmer', { ...rfarmer, mobile: '+92 311 1234567' })).status, 200);
   const row = env.DB.raw.prepare('SELECT * FROM farmers WHERE id = ?').get(RF);
@@ -132,6 +132,25 @@ test('restore is limited to 5 tries per hour from one address', async () => {
   assert.equal((await restore('0311 1234567', { ip: '4.4.4.4' })).status, 429);
 });
 
+const FF = 'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa', FF2 = 'bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb';
+const ffarmer = { id: FF, farm: 'Gulf Farm', owner: 'Gulf Owner', mobile: '+971 50 123 4567', city: 'Dubai', lang: 'en', contactOk: true };
+
+test('numbers from other countries are kept as +digits; Pakistani numbers keep the 03 form', async () => {
+  assert.equal((await post('/v1/farmer', ffarmer)).status, 200);
+  let row = env.DB.raw.prepare('SELECT mobile, mobile_n FROM farmers WHERE id = ?').get(FF);
+  assert.equal(row.mobile, '+971501234567'); assert.equal(row.mobile_n, '+971501234567');
+  assert.equal((await post('/v1/farmer', { ...ffarmer, mobile: '00971501234567' })).status, 200);
+  assert.equal(env.DB.raw.prepare('SELECT mobile FROM farmers WHERE id = ?').get(FF).mobile, '+971501234567');
+  assert.equal((await post('/v1/farmer', { ...ffarmer, id: FF2, farm: 'Gulf Farm 2' })).status, 200);   // same number, new id: one farm
+  assert.equal(env.DB.raw.prepare("SELECT COUNT(*) n FROM farmers WHERE mobile_n = '+971501234567'").get().n, 1);
+  assert.equal(env.DB.raw.prepare('SELECT farmer_id FROM aliases WHERE alias_id = ?').get(FF2).farmer_id, FF);
+  assert.equal((await post('/v1/farmer', { ...ffarmer, id: '99999999-3333-4333-8333-999999999999', mobile: '+92 300 0000001' })).status, 200);
+  assert.equal(env.DB.raw.prepare('SELECT mobile, mobile_n FROM farmers WHERE id = ?').get('99999999-3333-4333-8333-999999999999').mobile_n, '03000000001');
+  env.DB.raw.prepare('DELETE FROM farmers WHERE id = ?').run('99999999-3333-4333-8333-999999999999');
+  const r = await restore('+971 50 123 4567', { ip: '5.5.5.5' });
+  assert.equal(r.status, 200); assert.equal((await r.json()).farmer.id, FF);
+});
+
 let cookie;
 test('the portal is closed until a password is set, and only once', async () => {
   assert.equal((await call('/admin/summary')).status, 401);
@@ -151,7 +170,7 @@ test('the portal is closed until a password is set, and only once', async () => 
 
 test('signed in, the owner sees the data', async () => {
   const s = await (await call('/admin/summary', { cookie })).json();
-  assert.equal(s.totals.farmers, 2); assert.equal(s.totals.calcs, 4); assert.equal(s.totals.guestCalcs, 1);
+  assert.equal(s.totals.farmers, 3); assert.equal(s.totals.calcs, 4); assert.equal(s.totals.guestCalcs, 1);
   const f = await (await call('/admin/farmers?q=karachi', { cookie })).json();
   assert.equal(f.rows.length, 1); assert.equal(f.rows[0].mobile, '0300 0000000');
   assert.equal((await (await call('/admin/farmers?q=%25zzz', { cookie })).json()).rows.length, 0);

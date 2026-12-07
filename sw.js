@@ -4,7 +4,7 @@ const BUILD = 'dev';
 const CACHE = `plw-${BUILD}`;
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
-  './css/app.css', './js/theme.js', './js/app.js', './js/sync.js', './js/estimator.js',
+  './css/app.css', './js/theme.js', './js/app.js', './js/sync.js', './js/mobile.js', './js/estimator.js',
   './assets/brand/kt-monogram-yellow.png', './assets/icon-192.png',
   './assets/animals/cattle.svg', './assets/animals/buffalo.svg',
   './assets/animals/sheep.svg', './assets/animals/goat.svg',

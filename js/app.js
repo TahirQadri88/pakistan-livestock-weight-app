@@ -727,5 +727,14 @@ history.replaceState({ screen: first }, '');
 show(first, { push: false, focus: false });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { /* offline mode simply stays off */ }));
+  const opened = Date.now(), had = !!navigator.serviceWorker.controller;
+  // A new release took over: show it at once if the visitor has only just opened the app.
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    const typing = /^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '');
+    if (had && !typing && Date.now() - opened < 10000) location.reload();
+  });
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => { /* offline mode simply stays off */ }));
 }
+
+// Tells the safety check in theme.js that the app started properly.
+window.zwReady = true;

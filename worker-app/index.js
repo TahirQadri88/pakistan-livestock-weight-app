@@ -10,6 +10,8 @@ export default {
     const res = await fetch(SOURCE + url.pathname + url.search, { method: req.method, headers: { accept: req.headers.get('accept') || '*/*' } });
     const headers = new Headers();
     for (const k of ['content-type', 'cache-control', 'etag', 'last-modified']) if (res.headers.get(k)) headers.set(k, res.headers.get(k));
+    // App files must always be checked with the server, so a phone never mixes two releases.
+    if (!/\.(png|webp|svg|woff2|jpg|ico)$/.test(url.pathname)) headers.set('cache-control', 'no-cache');
     headers.set('x-content-type-options', 'nosniff');
     headers.set('referrer-policy', 'strict-origin-when-cross-origin');
     headers.set('x-frame-options', 'DENY');

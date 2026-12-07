@@ -19,7 +19,13 @@ const SHELL = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE)
-      .then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))))
+      // The build id in the address makes the content network hand out this release's
+      // files, never a copy it still holds from the release before.
+      .then(c => Promise.all(SHELL.map(async u => {
+        const res = await fetch(`${u}?v=${BUILD}`, { cache: 'reload' });
+        if (!res.ok) throw new Error(`${u} ${res.status}`);
+        await c.put(u, res);
+      })))
       .then(() => self.skipWaiting())
   );
 });

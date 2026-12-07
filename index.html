@@ -244,6 +244,13 @@
         <h1 id="historyTitle" tabindex="-1" data-i18n="historyTitle">Saved weights</h1>
         <button id="clearHistory" class="btn text danger" type="button" data-i18n="clear">Clear</button>
       </div>
+      <div id="farmReport" class="farm-report" hidden>
+        <p class="farm-report-title" data-i18n="farmReport">Farm report</p>
+        <div class="actions farm-report-btns">
+          <button id="farmCsvBtn" class="btn outline" type="button"><svg><use href="#i-table"/></svg><span data-i18n="csv">Excel (CSV)</span></button>
+          <button id="farmPdfBtn" class="btn outline" type="button"><svg><use href="#i-pdf"/></svg><span data-i18n="pdfReport">PDF report</span></button>
+        </div>
+      </div>
       <div id="historyList" class="history"></div>
       <button id="historyBack" class="btn text back" type="button"><svg class="dir"><use href="#i-back"/></svg><span data-i18n="backToCalc">Back to calculator</span></button>
     </section>

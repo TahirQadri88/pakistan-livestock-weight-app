@@ -61,6 +61,8 @@ const TEXT = {
     formula: 'Formula', estimation: 'For reference only. Not a scale weight.',
     share: 'Share result', whatsapp: 'WhatsApp', image: 'Image', pdf: 'PDF', csv: 'Excel (CSV)',
     newCalc: 'Weigh another animal', changeMeasure: 'Change measurements',
+    farmReport: 'Farm report', pdfReport: 'PDF report', farmReportTitle: 'Farm Weight Report', colNo: 'No.', colGirth: 'Girth', colLength: 'Length', colWeight: 'Weight',
+    reportDate: 'Report date', animalsCount: 'Animals', totalWeight: 'Total live weight', avgWeight: 'Average weight', byType: 'By animal type', pageOf: 'Page {n} of {t}', tagWord: 'Tag',
     historyTitle: 'Saved weights', clear: 'Delete all', backToCalc: 'Back to calculator',
     noHistory: 'No weights saved yet. Each result you calculate is kept here on this phone.',
     confirmClearHistory: 'Delete all saved weights?',
@@ -113,6 +115,8 @@ const TEXT = {
     formula: 'فارمولا', estimation: 'صرف اندازے کے لیے۔ یہ کانٹے کا وزن نہیں۔',
     share: 'نتیجہ شیئر کریں', whatsapp: 'واٹس ایپ', image: 'تصویر', pdf: 'پی ڈی ایف', csv: 'ایکسل فائل',
     newCalc: 'دوسرے جانور کا وزن', changeMeasure: 'ناپ بدلیں',
+    farmReport: 'فارم رپورٹ', pdfReport: 'پی ڈی ایف رپورٹ', farmReportTitle: 'فارم وزن رپورٹ', colNo: 'نمبر', colGirth: 'گھیر', colLength: 'لمبائی', colWeight: 'وزن',
+    reportDate: 'رپورٹ کی تاریخ', animalsCount: 'جانور', totalWeight: 'کل زندہ وزن', avgWeight: 'اوسط وزن', byType: 'جانور کی قسم', pageOf: 'صفحہ {n} از {t}', tagWord: 'ٹیگ نمبر',
     historyTitle: 'محفوظ وزن', clear: 'سب حذف کریں', backToCalc: 'کیلکولیٹر پر واپس',
     noHistory: 'ابھی کوئی وزن محفوظ نہیں۔ ہر نتیجہ اسی فون میں یہاں محفوظ ہوتا ہے۔',
     confirmClearHistory: 'تمام محفوظ وزن حذف کریں؟',
@@ -545,6 +549,23 @@ function exportCsv() {
 }
 
 /* ---------- image export (drawn on a canvas, shared as PNG) ---------- */
+// Tag pill in the top corner opposite the logo: yellow outline and text on the black band.
+// The label and the number are drawn apart so the number always reads left to right.
+function drawTagBadge(x, tag, ur, W, M, { body, display }) {
+  const lf = `800 ${ur ? 30 : 28}px ${ur ? display : body}`, nf = '800 36px Archivo', h = 68, y = 48, pad = 26, gap = 14;
+  x.textBaseline = 'middle'; x.font = lf; x.direction = ur ? 'rtl' : 'ltr';
+  const label = L('tagWord'), lw = x.measureText(label).width;
+  x.font = nf; x.direction = 'ltr';
+  let num = String(tag); const maxN = 300 - 2 * pad - gap - lw;
+  if (x.measureText(num).width > maxN) { while (num.length > 1 && x.measureText(num + '…').width > maxN) num = num.slice(0, -1); num += '…'; }
+  const nw = x.measureText(num).width, w = pad * 2 + lw + gap + nw, left = ur ? M : W - M - w;
+  x.fillStyle = '#000'; x.beginPath(); x.roundRect(left, y, w, h, h / 2); x.fill();
+  x.strokeStyle = '#FFF200'; x.lineWidth = 3; x.stroke();
+  x.fillStyle = '#FFF200'; x.textAlign = 'left'; x.direction = 'ltr';
+  if (ur) { x.fillText(num, left + pad, y + h / 2 + 2); x.font = lf; x.direction = 'rtl'; x.textAlign = 'right'; x.fillText(label, left + w - pad, y + h / 2 - 2); }
+  else { x.font = lf; x.fillText(label, left + pad, y + h / 2); x.font = nf; x.fillText(num, left + pad + lw + gap, y + h / 2 + 1); }
+  x.direction = 'ltr'; x.textAlign = 'left';
+}
 async function buildImage(r, type = 'image/png') {
   const ur = state.lang === 'ur', W = 1080, H = 1350, M = 72;
   const URDU = 'Mehr, Manrope', URDU_HEAD = 'Aslam, Mehr, Archivo';
@@ -567,6 +588,7 @@ async function buildImage(r, type = 'image/png') {
   x.direction = 'ltr';
   x.font = '700 28px Manrope'; x.fillStyle = '#FFF200'; x.textAlign = ur ? 'right' : 'left';
   x.fillText(`${BRAND.name} · ${BRAND.site}`, tx, 160);
+  if (r.tag) drawTagBadge(x, r.tag, ur, W, M, { body, display });
 
   x.fillStyle = '#141414'; x.beginPath(); x.roundRect(M, 270, W - 2 * M, 370, 28); x.fill();
   x.fillStyle = '#FFF200'; x.fillRect(ur ? W - M - 12 : M, 310, 12, 60);
@@ -623,18 +645,23 @@ async function exportImage() {
 // A real PDF file with the report picture on one page. Printing does not work on an iPhone
 // when the app is opened from the home screen or inside another app, a file always does.
 function makePdf(jpg, w, h) {
+  // One JPEG (w x h) as before, or an array of JPEGs of the same size for a multi-page A4 document.
+  const pages = Array.isArray(jpg) ? jpg : [jpg], n = pages.length;
   const enc = new TextEncoder(), parts = [], at = []; let len = 0;
   const add = d => { const u = typeof d === 'string' ? enc.encode(d) : d; parts.push(u); len += u.length; };
-  const obj = (n, dict, stream) => { at[n] = len; add(`${n} 0 obj\n${dict}\n`); if (stream) { add('stream\n'); add(stream); add('\nendstream\n'); } add('endobj\n'); };
-  const pw = 540, ph = Math.round(pw * h / w), draw = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+  const obj = (id, dict, stream) => { at[id] = len; add(`${id} 0 obj\n${dict}\n`); if (stream) { add('stream\n'); add(stream); add('\nendstream\n'); } add('endobj\n'); };
+  const pw = Array.isArray(jpg) ? 595 : 540, ph = Math.round(pw * h / w), draw = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
   add('%PDF-1.4\n');
   obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
-  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
-  obj(4, `<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`, jpg);
-  obj(5, `<< /Length ${draw.length} >>`, draw);
-  const xref = len;
-  add('xref\n0 6\n0000000000 65535 f \n' + [1, 2, 3, 4, 5].map(n => String(at[n]).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  obj(2, `<< /Type /Pages /Kids [${pages.map((_, i) => `${3 + 3 * i} 0 R`).join(' ')}] /Count ${n} >>`);
+  pages.forEach((data, i) => {
+    const id = 3 + 3 * i;
+    obj(id, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${id + 1} 0 R >> >> /Contents ${id + 2} 0 R >>`);
+    obj(id + 1, `<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${data.length} >>`, data);
+    obj(id + 2, `<< /Length ${draw.length} >>`, draw);
+  });
+  const total = 3 + 3 * n, xref = len;
+  add(`xref\n0 ${total}\n0000000000 65535 f \n` + Array.from({ length: total - 1 }, (_, i) => String(at[i + 1]).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(parts, { type: 'application/pdf' });
 }
 async function exportPdf() {
@@ -652,6 +679,140 @@ async function exportPdf() {
   } catch { toast(L('pdfFailed')); }
   finally { btn.disabled = false; }
 }
+
+/* ---------- farm report (all saved animals, A4 pages drawn on canvases) ---------- */
+async function buildFarmReportPages(list) {
+  const ur = state.lang === 'ur', W = 1240, H = 1754, M = 60, RH = 54;
+  const URDU = 'Mehr, Manrope', URDU_HEAD = 'Aslam, Mehr, Archivo';
+  const body = ur ? URDU : 'Manrope', display = ur ? URDU_HEAD : 'Archivo';
+  const sample = ur ? 'وزن' : 'Weight';
+  await Promise.all([...(ur ? ['400 40px Mehr', '400 40px Aslam'] : []), '800 40px Archivo', '700 40px Manrope', '500 40px Manrope'].map(f => document.fonts.load(f, sample)));
+  const prof = state.profile || list.find(r => r.profile?.farm)?.profile || {};
+  const day = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  const shortDate = iso => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : day.format(d); };
+  const cols = [ // key, width, align ('s' start, 'c' centre)
+    ['no', 60, 'c'], ['tag', 150, 's'], ['animal', 130, 's'], ['breed', 260, 's'], ['girth', 90, 'c'], ['length', 90, 'c'], ['weight', 140, 'c'], ['date', 200, 's']
+  ];
+  const TW = W - 2 * M; // 1120, equals the sum of the column widths
+  const offs = []; { let o = 0; for (const c of cols) { offs.push(o); o += c[1]; } }
+  const left = (o, w) => ur ? W - M - o - w : M + o; // left edge of a box that starts o from the start edge
+  const hasAr = s => /[؀-ۿ]/.test(s);
+  const total = list.reduce((a, r) => a + r.weight, 0), counts = new Map();
+  for (const r of list) { const k = animalKeyOf(r) || r.animal || '-'; counts.set(k, (counts.get(k) || 0) + 1); }
+  const typeRows = [...counts.entries()].map(([k, n]) => [PROFILES[k] ? PROFILES[k][state.lang] : String(k), n]);
+  const SUM_H = 190 + 70 + typeRows.length * 48 + 30;
+  const FOOT = H - 110, LIMIT = FOOT - 20, FIRST_Y = 500, NEXT_Y = 230;
+  const first = Math.floor((LIMIT - FIRST_Y) / RH), next = Math.floor((LIMIT - NEXT_Y) / RH);
+  const chunks = []; let i = 0;
+  while (i < list.length) { const cap = chunks.length ? next : first; chunks.push(list.slice(i, i + cap)); i += cap; }
+  if (!chunks.length) chunks.push([]);
+  const lastY = (chunks.length === 1 ? FIRST_Y : NEXT_Y) + chunks[chunks.length - 1].length * RH;
+  const summaryOwn = lastY + SUM_H > LIMIT; // not enough room under the table: summary gets its own page
+  const pageCount = chunks.length + (summaryOwn ? 1 : 0), logo = $('.brand img'), out = [];
+  const thead = ['colNo', 'tagShort', 'animal', 'breed', 'colGirth', 'colLength', 'colWeight', 'date'];
+  for (let pg = 0; pg < pageCount; pg++) {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'); x.textBaseline = 'middle';
+    const t = (s, px, y, font, color, align = 'left', maxW = 0) => {
+      s = String(s ?? ''); x.font = font; x.fillStyle = color; x.textAlign = align; x.direction = hasAr(s) ? 'rtl' : 'ltr';
+      if (maxW && x.measureText(s).width > maxW) { while (s.length > 1 && x.measureText(s + '…').width > maxW) s = s.slice(0, -1); s += '…'; }
+      x.fillText(s, px, y);
+    };
+    const side = ur ? 'right' : 'left', far = ur ? 'left' : 'right', S = ur ? W - M : M, E = ur ? M : W - M;
+    x.fillStyle = '#F6F3EA'; x.fillRect(0, 0, W, H);
+    const bandH = pg === 0 ? 210 : 130;
+    x.fillStyle = '#000'; x.fillRect(0, 0, W, bandH);
+    const lh = pg === 0 ? 100 : 70;
+    if (logo?.complete && logo.naturalWidth) { const lw = lh * logo.naturalWidth / logo.naturalHeight; x.drawImage(logo, ur ? W - M - lw : M, (bandH - lh) / 2, lw, lh); }
+    const tx = ur ? W - M - 130 : M + 130;
+    t(L('farmReportTitle'), tx, pg === 0 ? 86 : 52, `800 ${ur ? 50 : 54}px ${display}`, '#fff', side);
+    t(`${BRAND.name} · ${BRAND.site}`, tx, pg === 0 ? 156 : 100, '700 26px Manrope', '#FFF200', side);
+    let y;
+    if (pg === 0) {
+      const fields = [[L('farm'), prof.farm], [L('owner'), prof.owner], [L('city'), prof.city], [L('mobile'), prof.mobile], [L('reportDate'), shortDate(new Date().toISOString())]];
+      const cw = TW / 3;
+      fields.forEach(([k, v], n) => {
+        const col = n % 3, row = Math.floor(n / 3), px = ur ? W - M - col * cw : M + col * cw, yy = 250 + row * 100;
+        t(k, px, yy, `500 ${ur ? 22 : 22}px ${body}`, '#6B675C', side);
+        t(v || '-', px, yy + 44, `700 ${hasAr(String(v)) ? 30 : 30}px ${hasAr(String(v || '')) ? URDU : 'Manrope'}`, '#141414', side, cw - 24);
+      });
+      y = FIRST_Y - 70;
+    } else y = NEXT_Y - 70;
+    const body_ = pg < chunks.length ? chunks[pg] : [];
+    if (pg < chunks.length) {
+      // table header
+      x.fillStyle = '#141414'; x.fillRect(M, y, TW, 70);
+      cols.forEach(([key, w, al], n) => {
+        const l = left(offs[n], w), label = L(thead[n]), unit = key === 'girth' || key === 'length' ? 'cm' : key === 'weight' ? 'kg' : '';
+        const px = al === 'c' ? l + w / 2 : (ur ? l + w - 10 : l + 10), a = al === 'c' ? 'center' : side;
+        t(label, px, y + (unit ? 24 : 36), `700 ${ur ? 22 : 21}px ${body}`, '#fff', a, w - 14);
+        if (unit) t(unit, px, y + 52, '700 17px Manrope', '#FFF200', a);
+      });
+      y += 70;
+      const startNo = chunks.slice(0, pg).reduce((a, ch) => a + ch.length, 0);
+      body_.forEach((r, n) => {
+        const ry = y + n * RH;
+        x.fillStyle = n % 2 ? '#F6F3EA' : '#FFFFFF'; x.fillRect(M, ry, TW, RH);
+        x.fillStyle = '#E7E3D8'; x.fillRect(M, ry + RH - 1, TW, 1);
+        const vals = { no: String(startNo + n + 1), tag: r.tag || '-', animal: animalName(r), breed: breedName(r).replace(/\s*[(（].*$/, ''), girth: String(r.girth), length: String(r.length), weight: fmt(r.weight), date: shortDate(r.date) };
+        cols.forEach(([key, w, al], k) => {
+          const l = left(offs[k], w), v = vals[key], isAr = hasAr(v), font = key === 'weight' ? '800 26px Manrope' : `${key === 'no' ? 500 : 700} ${isAr ? 23 : 24}px ${isAr ? URDU : 'Manrope'}`;
+          const px = al === 'c' ? l + w / 2 : (ur ? l + w - 10 : l + 10);
+          t(v, px, ry + RH / 2 + (isAr ? 2 : 0), font, key === 'no' ? '#6B675C' : '#141414', al === 'c' ? 'center' : side, w - 16);
+        });
+      });
+      y += body_.length * RH;
+    }
+    if (pg === pageCount - 1) { // summary
+      let sy = summaryOwn ? NEXT_Y : y + 30;
+      x.fillStyle = '#141414'; x.beginPath(); x.roundRect(M, sy, TW, 170, 22); x.fill();
+      const stats = [[L('animalsCount'), String(list.length), ''], [L('totalWeight'), total.toFixed(2), 'KG'], [L('avgWeight'), (total / list.length).toFixed(2), 'KG']];
+      const sw = TW / 3;
+      stats.forEach(([k, v, u], n) => {
+        const px = ur ? W - M - n * sw - 30 : M + n * sw + 30;
+        t(k, px, sy + 40, `700 ${ur ? 24 : 22}px ${body}`, '#BDB8A9', side, sw - 50);
+        x.font = '800 52px Archivo'; const vw = x.measureText(v).width;
+        x.direction = 'ltr'; x.fillStyle = '#FFF200';
+        if (ur) { x.textAlign = 'right'; x.fillText(v, px, sy + 108); if (u) { x.font = '800 26px Archivo'; x.fillStyle = '#fff'; x.fillText(u, px - vw - 10, sy + 116); } }
+        else { x.textAlign = 'left'; x.fillText(v, px, sy + 108); if (u) { x.font = '800 26px Archivo'; x.fillStyle = '#fff'; x.fillText(u, px + vw + 10, sy + 116); } }
+      });
+      sy += 200;
+      t(L('byType'), S, sy + 10, `800 ${ur ? 30 : 28}px ${display}`, '#141414', side);
+      sy += 44;
+      typeRows.forEach(([k, n], q) => {
+        const ry = sy + q * 48;
+        x.fillStyle = '#E7E3D8'; x.fillRect(M, ry + 47, TW, 1);
+        t(k, S, ry + 24, `700 ${ur ? 26 : 26}px ${hasAr(k) ? URDU : 'Manrope'}`, '#141414', side);
+        t(String(n), E, ry + 24, '800 28px Archivo', '#141414', far);
+      });
+    }
+    // footer
+    x.fillStyle = '#000'; x.fillRect(0, FOOT, W, H - FOOT); x.fillStyle = '#FFF200'; x.fillRect(0, FOOT, W, 6);
+    t(L('estimation'), S, FOOT + 56, `500 ${ur ? 24 : 24}px ${body}`, '#fff', side, 760);
+    t(L('pageOf', { n: pg + 1, t: pageCount }), E, FOOT + 56, `700 ${ur ? 24 : 24}px ${body}`, '#FFF200', far);
+    out.push(c);
+  }
+  return Promise.all(out.map(c => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), 'image/jpeg', 0.9))))
+    .then(bl => Promise.all(bl.map(b => b.arrayBuffer()))).then(bufs => ({ pages: bufs.map(b => new Uint8Array(b)), w: W, h: H }));
+}
+async function exportFarmPdf() {
+  const list = readHistory(); if (!list.length) return;
+  const btn = $('#farmPdfBtn'); btn.disabled = true;
+  try {
+    const { pages, w, h } = await buildFarmReportPages(list);
+    const blob = makePdf(pages, w, h);
+    const file = new File([blob], 'livestock-farm-report.pdf', { type: 'application/pdf' });
+    // iPhone Safari: share sheet when it takes files, otherwise a normal file download.
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: L('farmReportTitle') }); return; }
+      catch (e) { if (e?.name === 'AbortError') return; }
+    }
+    download(file.name, blob); toast(L('pdfSaved'));
+  } catch { toast(L('pdfFailed')); }
+  finally { btn.disabled = false; }
+}
+$('#farmPdfBtn').addEventListener('click', exportFarmPdf);
+$('#farmCsvBtn').addEventListener('click', exportCsv);
 
 $('#shareBtn').addEventListener('click', shareResult);
 $('#whatsappBtn').addEventListener('click', shareWhatsApp);
@@ -677,7 +838,7 @@ $('#newBtn').addEventListener('click', () => {
 /* ---------- history ---------- */
 function renderHistory() {
   const list = readHistory(), box = $('#historyList');
-  $('#clearHistory').hidden = !list.length;
+  $('#clearHistory').hidden = !list.length; $('#farmReport').hidden = !list.length || isGuest();
   box.innerHTML = !list.length ? `<p class="empty">${esc(L(state.profile ? 'noHistory' : 'guestHistory'))}</p>` : list.map((r, i) =>
     `<button type="button" class="history-row" data-index="${i}">
       <span class="h-main"><strong>${esc(animalName(r))} · ${esc(breedName(r))}</strong>

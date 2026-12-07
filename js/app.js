@@ -67,6 +67,7 @@ const TEXT = {
     historyTitle: 'Saved weights', clear: 'Delete all', backToCalc: 'Back to calculator',
     noHistory: 'No weights saved yet. Each result you calculate is kept here on this phone.',
     confirmClearHistory: 'Delete all saved weights?',
+    alsoFor: 'Also for:',
     source: "Method: Schaeffer's formula, tested on Pakistani cattle and Nili-Ravi buffalo. The breed divisors (D) are this app's own settings.",
     disclaimer: 'For reference only. This is an estimate, not a scale weight. Do not rely on it alone for buying, selling or medicine doses; confirm on a weighing scale or with your vet.',
     copied: 'Result copied. Paste it anywhere.', copyFailed: 'Could not copy. Please use WhatsApp instead.',
@@ -123,6 +124,7 @@ const TEXT = {
     historyTitle: 'محفوظ وزن', clear: 'سب حذف کریں', backToCalc: 'کیلکولیٹر پر واپس',
     noHistory: 'ابھی کوئی وزن محفوظ نہیں۔ ہر نتیجہ اسی فون میں یہاں محفوظ ہوتا ہے۔',
     confirmClearHistory: 'تمام محفوظ وزن حذف کریں؟',
+    alsoFor: 'ان کے لیے بھی:',
     source: 'طریقہ: شیفر فارمولا، جو پاکستانی گائے اور نیلی راوی بھینس پر جانچا گیا ہے۔ نسل کے حساب سے تقسیم کا عدد اس ایپ کی اپنی ترتیب ہے۔',
     disclaimer: 'صرف اندازے کے لیے۔ یہ کانٹے کا وزن نہیں۔ خرید و فروخت یا دوا کی خوراک کے لیے صرف اسی پر انحصار نہ کریں؛ کانٹے پر وزن کریں یا اپنے ویٹرنری ڈاکٹر سے تصدیق کریں۔',
     copied: 'نتیجہ کاپی ہو گیا۔ کہیں بھی پیسٹ کریں۔', copyFailed: 'کاپی نہیں ہو سکا۔ براہ کرم واٹس ایپ استعمال کریں۔',
@@ -396,11 +398,27 @@ $('#animalGrid').addEventListener('click', e => {
   state.animal = card.dataset.animal;
   renderAnimals(); renderBreeds(); show('breed');
 });
+// Other common Pakistani breeds that use each profile. Names only: the divisors stay in estimator.js.
+const ALSO = {
+  cattle: {
+    sahiwal: { en: 'Red Sindhi, Tharparkar, Dhanni, Bhagnari, Dajal, Kankrej, Brahman cross', ur: 'ریڈ سندھی، تھرپارکر، دھنی، بھاگ ناڑی، داجل، کنکریج، براہمن کراس' },
+    crossbred: { en: 'Holstein, Jersey cross, Australian', ur: 'ہولسٹین، جرسی کراس، آسٹریلین' }
+  },
+  buffalo: { general: { en: 'Azi Kheli and other local buffalo', ur: 'ازی خیلی اور دوسری مقامی بھینسیں' } },
+  sheep: {
+    dumba: { en: 'Balkhi, Baluchi, Waziri, Hashtnagri', ur: 'بلخی، بلوچی، وزیری، ہشت نگری' },
+    general: { en: 'Thalli, Kachhi, Buchi', ur: 'تھلی، کچھی، بوچی' }
+  },
+  goat: {
+    teddy: { en: 'Barbari', ur: 'بربری' },
+    'beetal-rajanpuri': { en: 'Kamori, Nachi, Dera Din Panah, Makhi Cheeni, Gulabi', ur: 'کاموری، ناچی، ڈیرہ دین پناہ، مکھی چینی، گلابی' }
+  }
+};
 function renderBreeds() {
   const p = PROFILES[state.animal], ur = state.lang === 'ur';
   $('#breedGrid').innerHTML = !p ? '' : p.breeds.map(b =>
     `<button type="button" class="breed-card${state.breed === b.key ? ' selected' : ''}" data-breed="${b.key}" aria-pressed="${state.breed === b.key}">
-      <span class="breed-names"><strong lang="${ur ? 'ur' : 'en'}">${esc(ur ? b.ur : b.en)}</strong><small lang="${ur ? 'en' : 'ur'}">${esc(ur ? b.en : b.ur)}</small></span>
+      <span class="breed-names"><strong lang="${ur ? 'ur' : 'en'}">${esc(ur ? b.ur : b.en)}</strong><small lang="${ur ? 'en' : 'ur'}">${esc(ur ? b.en : b.ur)}</small>${ALSO[state.animal]?.[b.key] ? `<small class="also" lang="${ur ? 'ur' : 'en'}">${L('alsoFor')} ${esc(ALSO[state.animal][b.key][ur ? 'ur' : 'en'])}</small>` : ''}</span>
       <span class="divisor" dir="ltr">D ${b.d}</span>
     </button>`).join('');
 }

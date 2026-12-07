@@ -21,8 +21,8 @@ const TEXT = {
   en: {
     skip: 'Skip to calculator', appName: 'Livestock Weight', history: 'Saved weights', theme: 'Dark mode',
     stepProfile: 'Profile', stepAnimal: 'Animal', stepMeasure: 'Measure', stepResult: 'Result',
-    profileTitle: 'Your farm', profileIntro: 'Sign up free. These details appear on your weight report and are saved with Khyber Traders.',
-    guestStart: 'Try as a guest (2 free weights)', guestOver: 'Your 2 free guest weights are used. Sign up free to keep weighing.',
+    profileTitle: 'Your farm', profileIntro: 'Register free. These details appear on your weight report and are saved with Khyber Traders.',
+    guestStart: 'Try as a guest (2 free weights)', guestOver: 'Your 2 free guest weights are used. Register free to keep weighing.',
     welcomeTitle: 'Welcome', welcomeIntro: 'Find the live weight of your animal with only a measuring tape.',
     chooseLang: 'Choose your language', chooseStart: 'How do you want to start?', tileBest: 'Best choice',
     tileRegister: 'Register free', tileRegisterGo: 'Register now', tileGuest: 'Use as a guest', tileGuestGo: 'Try now',
@@ -33,23 +33,24 @@ const TEXT = {
     editRecord: 'Correct record', deleteRecord: 'Delete record', editNote: 'You are correcting a saved record. The old weight will be replaced.',
     confirmDeleteRecord: 'Delete this saved weight?', recordDeleted: 'The record is deleted.', recordUpdated: 'The record is corrected.',
     pdfSaved: 'PDF saved.', pdfFailed: 'Could not make the PDF. Please use Image.',
-    guestTitle: 'Guest mode', guestUsed: '{n} of {max} free weights used.', guestLock: 'Sign up free to unlock unlimited weights, saved history, WhatsApp sharing, picture, PDF and Excel file.',
-    signUp: 'Sign up free', contactOk: 'Khyber Traders may send me updates, useful information on goat, cattle and dairy farming, and product offers on WhatsApp or by phone.',
+    installTitle: 'Install this app on your phone', installText: 'It opens faster and works without internet.', installGo: 'Install', installLater: 'Not now', installIos: 'Tap the Share button below, then tap Add to Home Screen.', installMenu: 'Open the browser menu, then tap Install app or Add to Home screen.', installLink: 'Install app',
+    guestTitle: 'Guest mode', guestUsed: '{n} of {max} free weights used.', guestLock: 'Register free to get unlimited weights, saved history, WhatsApp sharing, picture, PDF and Excel file.',
+    signUp: 'Register free', contactOk: 'Khyber Traders may send me updates, useful information on goat, cattle and dairy farming, and product offers on WhatsApp or by phone.',
     promoTitle: 'Need medicine, vaccine or feed supplement for this animal?', promoText: 'Khyber Traders supplies veterinary medicines for cattle, buffalo, sheep and goats across Pakistan.',
-    promoShop: 'See products on AnimalHealth.PK', promoAsk: 'Ask us on WhatsApp', promoChannel: 'Useful updates: WhatsApp Channel', promoVideo: 'Farm videos on YouTube', guestHistory: 'Saved weights are for signed-up farmers. Sign up free to keep every result here.',
+    promoShop: 'See products on AnimalHealth.PK', promoAsk: 'Ask us on WhatsApp', promoChannel: 'Useful updates: WhatsApp Channel', promoVideo: 'Farm videos on YouTube', guestHistory: 'Saved weights are for registered farmers. Register free to keep every result here.',
     farm: 'Farm name', owner: 'Owner name', mobile: 'Mobile number', city: 'City', start: 'Start',
-    signOut: 'Sign out of this farm', forgetFarm: 'Remove this farm from this phone', confirmForget: 'Remove this farm and its saved weights from this phone?',
+    signOut: 'Sign out', forgetFarm: 'Remove this farm from this phone', confirmForget: 'Remove this farm and its saved weights from this phone?',
     continueAs: 'Continue as {farm}', farmSaved: 'Saved on this phone',
-    tileRestore: 'I already have a farm', tileRestoreText: 'Get your farm and saved weights back with your mobile number.', tileRestoreGo: 'Get my farm back',
-    restoreTitle: 'Get your farm back', restoreIntro: 'Type the mobile number you used when you registered.', restoreBack: 'Back',
+    tileRestore: 'I am already registered', tileRestoreText: 'Open your farm and your saved weights with your mobile number.', tileRestoreGo: 'Sign in',
+    restoreTitle: 'Sign in with your mobile number', restoreIntro: 'Type the mobile number you used when you registered.', restoreBack: 'Back',
     country: 'Country', phPk: '03XX XXXXXXX', phOther: '+countrycode number', mobileHelpPk: 'Write the number like 0300 1234567.', mobileHelpCc: 'Write your mobile number without the country code.', mobileHelpOther: 'Write the full number, starting with + and the country code.',
     mobileBadCc: 'This mobile number is not correct. Check the country and the number.',
     mobileBad: 'Write the mobile number like 0300 1234567. It must have 11 digits.', welcomeBack: 'Welcome back. {n} saved weights are restored.',
-    restoreOk: 'Your farm is back. {n} saved weights restored.', restoreNone: 'No farm is saved with this mobile number. Please register.', restoreLocked: 'Too many tries. Please try again after one hour.', restoreOffline: 'No internet. Please connect and try again.',
+    restoreOk: 'Welcome back. {n} saved weights are restored.', restoreNone: 'This mobile number is not registered. Please register first.', restoreLocked: 'Too many tries. Please try again after one hour.', restoreOffline: 'No internet. Please connect and try again.',
     profileError: 'Please fill in all four farm details.',
     animalTitle: 'Choose the animal', editProfile: 'Edit farm details',
-    breedTitle: 'Choose the breed', breedIntro: 'Pick the closest match. Each breed uses its own profile.', changeAnimal: 'Change animal',
-    measureTitle: 'Measure the animal', girthShort: 'Heart girth', lengthShort: 'Body length', girth: 'Heart girth (G)', length: 'Body length (L)',
+    breedTitle: 'Choose the breed', breedIntro: 'Pick the closest match. Each breed has its own calculation.', changeAnimal: 'Change animal',
+    measureTitle: 'Measure the animal', girthShort: 'Chest girth', lengthShort: 'Body length', girth: 'Chest girth (G)', length: 'Body length (L)',
     girthHelp: 'Around the chest, just behind the front legs.', lengthHelp: 'From the point of the shoulder to the pin bone beside the tail.',
     tag: 'Animal tag ID', optional: 'optional', tip: 'Keep the tape level and snug. Do not pull it tight.',
     calc: 'Calculate weight', changeBreed: 'Change breed',
@@ -60,20 +61,20 @@ const TEXT = {
     formula: 'Formula', estimation: 'For reference only. Not a scale weight.',
     share: 'Share result', whatsapp: 'WhatsApp', image: 'Image', pdf: 'PDF', csv: 'Excel (CSV)',
     newCalc: 'Weigh another animal', changeMeasure: 'Change measurements',
-    historyTitle: 'Saved weights', clear: 'Clear', backToCalc: 'Back to calculator',
+    historyTitle: 'Saved weights', clear: 'Delete all', backToCalc: 'Back to calculator',
     noHistory: 'No weights saved yet. Each result you calculate is kept here on this phone.',
     confirmClearHistory: 'Delete all saved weights?',
     disclaimer: 'For reference only. This is an estimate, not a scale weight. Do not rely on it alone for buying, selling or medicine doses; confirm on a weighing scale or with your vet.',
     copied: 'Result copied. Paste it anywhere.', copyFailed: 'Could not copy. Please use WhatsApp instead.',
-    imageSaved: 'Image saved.', imageFailed: 'Could not make the image. Please try PDF / Print.',
+    imageSaved: 'Image saved.', imageFailed: 'Could not make the image. Please try PDF.',
     csvSaved: 'Excel file saved.', historyCleared: 'Saved weights cleared.', storageOff: 'This phone is not letting the app save data.',
     shareHeading: 'Pakistan Livestock Weight Result', langSwitch: 'اردو میں دیکھیں'
   },
   ur: {
     skip: 'کیلکولیٹر پر جائیں', appName: 'مویشی کا وزن', history: 'محفوظ وزن', theme: 'ڈارک موڈ',
     stepProfile: 'پروفائل', stepAnimal: 'جانور', stepMeasure: 'ناپ', stepResult: 'نتیجہ',
-    profileTitle: 'آپ کا فارم', profileIntro: 'مفت سائن اپ کریں۔ یہ معلومات وزن کی رپورٹ پر آئیں گی اور خیبر ٹریڈرز کے پاس محفوظ ہوں گی۔',
-    guestStart: 'مہمان کے طور پر آزمائیں (2 مفت وزن)', guestOver: 'آپ کے 2 مفت وزن استعمال ہو چکے ہیں۔ مزید وزن کے لیے مفت سائن اپ کریں۔',
+    profileTitle: 'آپ کا فارم', profileIntro: 'مفت رجسٹر کریں۔ یہ معلومات وزن کی رپورٹ پر آئیں گی اور خیبر ٹریڈرز کے پاس محفوظ ہوں گی۔',
+    guestStart: 'مہمان کے طور پر آزمائیں (2 مفت وزن)', guestOver: 'آپ کے 2 مفت وزن استعمال ہو چکے ہیں۔ مزید وزن کے لیے مفت رجسٹر کریں۔',
     welcomeTitle: 'خوش آمدید', welcomeIntro: 'صرف فیتے کی ناپ سے اپنے جانور کا زندہ وزن معلوم کریں۔',
     chooseLang: 'اپنی زبان چنیں', chooseStart: 'آپ کیسے شروع کرنا چاہتے ہیں؟', tileBest: 'بہترین انتخاب',
     tileRegister: 'مفت رجسٹر کریں', tileRegisterGo: 'ابھی رجسٹر کریں', tileGuest: 'بطور مہمان استعمال کریں', tileGuestGo: 'ابھی آزمائیں',
@@ -84,41 +85,42 @@ const TEXT = {
     editRecord: 'ریکارڈ درست کریں', deleteRecord: 'ریکارڈ حذف کریں', editNote: 'آپ ایک محفوظ ریکارڈ درست کر رہے ہیں۔ پرانا وزن بدل جائے گا۔',
     confirmDeleteRecord: 'یہ محفوظ وزن حذف کریں؟', recordDeleted: 'ریکارڈ حذف ہو گیا۔', recordUpdated: 'ریکارڈ درست ہو گیا۔',
     pdfSaved: 'پی ڈی ایف محفوظ ہو گئی۔', pdfFailed: 'پی ڈی ایف نہیں بن سکی۔ تصویر استعمال کریں۔',
-    guestTitle: 'مہمان موڈ', guestUsed: '{max} میں سے {n} مفت وزن استعمال ہو چکے۔', guestLock: 'لامحدود وزن، محفوظ ریکارڈ، واٹس ایپ شیئر، تصویر، پی ڈی ایف اور ایکسل فائل کے لیے مفت سائن اپ کریں۔',
-    signUp: 'مفت سائن اپ کریں', contactOk: 'خیبر ٹریڈرز مجھے واٹس ایپ یا فون پر گوٹ فارمنگ، کیٹل فارمنگ اور ڈیری فارمنگ کی مفید معلومات، تازہ خبریں اور مصنوعات کی آفرز بھیج سکتا ہے۔',
+    installTitle: 'یہ ایپ فون میں انسٹال کریں', installText: 'یہ جلدی کھلتی ہے اور انٹرنیٹ کے بغیر بھی چلتی ہے۔', installGo: 'انسٹال کریں', installLater: 'ابھی نہیں', installIos: 'نیچے شیئر کا بٹن دبائیں، پھر ہوم اسکرین میں شامل کریں کو دبائیں۔', installMenu: 'براؤزر کا مینو کھولیں، پھر ایپ انسٹال کریں یا ہوم اسکرین میں شامل کریں کو دبائیں۔', installLink: 'ایپ انسٹال کریں',
+    guestTitle: 'مہمان موڈ', guestUsed: '{max} میں سے {n} مفت وزن استعمال ہو چکے۔', guestLock: 'لامحدود وزن، محفوظ ریکارڈ، واٹس ایپ شیئر، تصویر، پی ڈی ایف اور ایکسل فائل کے لیے مفت رجسٹر کریں۔',
+    signUp: 'مفت رجسٹر کریں', contactOk: 'خیبر ٹریڈرز مجھے واٹس ایپ یا فون پر گوٹ فارمنگ، کیٹل فارمنگ اور ڈیری فارمنگ کی مفید معلومات، تازہ خبریں اور مصنوعات کی آفرز بھیج سکتا ہے۔',
     promoTitle: 'اس جانور کے لیے دوا، ویکسین یا فیڈ سپلیمنٹ چاہیے؟', promoText: 'خیبر ٹریڈرز پورے پاکستان میں گائے، بھینس، بھیڑ اور بکری کی ویٹرنری ادویات فراہم کرتا ہے۔',
-    promoShop: 'ہماری ویب سائٹ پر پروڈکٹس دیکھیں', promoAsk: 'واٹس ایپ پر ہم سے پوچھیں', promoChannel: 'مفید معلومات: واٹس ایپ چینل', promoVideo: 'یوٹیوب پر فارم ویڈیوز', guestHistory: 'محفوظ وزن صرف سائن اپ کرنے والے فارمرز کے لیے ہیں۔ ہر نتیجہ یہاں رکھنے کے لیے مفت سائن اپ کریں۔',
+    promoShop: 'ہماری ویب سائٹ پر مصنوعات دیکھیں', promoAsk: 'واٹس ایپ پر ہم سے پوچھیں', promoChannel: 'مفید معلومات: واٹس ایپ چینل', promoVideo: 'یوٹیوب پر فارم ویڈیوز', guestHistory: 'محفوظ وزن صرف رجسٹرڈ فارمرز کے لیے ہیں۔ ہر نتیجہ یہاں رکھنے کے لیے مفت رجسٹر کریں۔',
     farm: 'فارم کا نام', owner: 'مالک کا نام', mobile: 'موبائل نمبر', city: 'شہر', start: 'شروع کریں',
-    signOut: 'اس فارم سے باہر نکلیں', forgetFarm: 'اس فارم کو اس فون سے ہٹا دیں', confirmForget: 'کیا اس فارم اور اس کے محفوظ وزن کو اس فون سے ہٹا دیں؟',
-    continueAs: '{farm} کے طور پر جاری رکھیں', farmSaved: 'اس فون پر محفوظ ہے',
-    tileRestore: 'میرا فارم پہلے سے موجود ہے', tileRestoreText: 'اپنے موبائل نمبر سے اپنا فارم اور محفوظ وزن واپس لیں۔', tileRestoreGo: 'میرا فارم واپس لیں',
-    restoreTitle: 'اپنا فارم واپس لیں', restoreIntro: 'رجسٹر کرتے وقت جو موبائل نمبر دیا تھا وہ لکھیں۔', restoreBack: 'واپس جائیں',
+    signOut: 'سائن آؤٹ کریں', forgetFarm: 'اس فارم کو اس فون سے ہٹا دیں', confirmForget: 'کیا اس فارم اور اس کے محفوظ وزن کو اس فون سے ہٹا دیں؟',
+    continueAs: '{farm} کے ساتھ جاری رکھیں', farmSaved: 'اس فون پر محفوظ ہے',
+    tileRestore: 'میں پہلے سے رجسٹرڈ ہوں', tileRestoreText: 'اپنا موبائل نمبر لکھ کر اپنا فارم اور محفوظ وزن دوبارہ کھولیں۔', tileRestoreGo: 'سائن ان کریں',
+    restoreTitle: 'موبائل نمبر سے سائن ان کریں', restoreIntro: 'رجسٹر کرتے وقت جو موبائل نمبر دیا تھا وہ لکھیں۔', restoreBack: 'واپس جائیں',
     country: 'ملک', phPk: '03XX XXXXXXX', phOther: '+ملک کا کوڈ اور نمبر', mobileHelpPk: 'نمبر اس طرح لکھیں: ⁦0300 1234567⁩۔', mobileHelpCc: 'اپنا موبائل نمبر ملک کے کوڈ کے بغیر لکھیں۔', mobileHelpOther: 'پورا نمبر لکھیں، جو + اور ملک کے کوڈ سے شروع ہو۔',
     mobileBadCc: 'یہ موبائل نمبر درست نہیں ہے۔ ملک اور نمبر دیکھ لیں۔',
-    mobileBad: 'موبائل نمبر اس طرح لکھیں: ⁦0300 1234567⁩۔ اس میں 11 ہندسے ہونے چاہییں۔', welcomeBack: 'خوش آمدید۔ آپ کے {n} محفوظ وزن بحال ہو گئے ہیں۔',
-    restoreOk: 'آپ کا فارم واپس آ گیا۔ {n} محفوظ وزن بحال ہوئے۔', restoreNone: 'اس موبائل نمبر پر کوئی فارم محفوظ نہیں ہے۔ براہ کرم رجسٹر کریں۔', restoreLocked: 'بہت زیادہ کوششیں ہو گئیں۔ براہ کرم ایک گھنٹے بعد دوبارہ کوشش کریں۔', restoreOffline: 'انٹرنیٹ نہیں ہے۔ براہ کرم جڑیں اور دوبارہ کوشش کریں۔',
+    mobileBad: 'موبائل نمبر اس طرح لکھیں: ⁦0300 1234567⁩۔ اس میں 11 ہندسے ہونے چاہییں۔', welcomeBack: 'خوش آمدید۔ آپ کے {n} محفوظ وزن واپس آ گئے ہیں۔',
+    restoreOk: 'خوش آمدید۔ آپ کے {n} محفوظ وزن واپس آ گئے ہیں۔', restoreNone: 'یہ موبائل نمبر رجسٹرڈ نہیں ہے۔ براہ کرم پہلے رجسٹر کریں۔', restoreLocked: 'بہت زیادہ کوششیں ہو گئیں۔ براہ کرم ایک گھنٹے بعد دوبارہ کوشش کریں۔', restoreOffline: 'انٹرنیٹ نہیں ہے۔ براہ کرم جڑیں اور دوبارہ کوشش کریں۔',
     profileError: 'براہ کرم فارم کی چاروں معلومات مکمل کریں۔',
     animalTitle: 'جانور منتخب کریں', editProfile: 'فارم کی معلومات بدلیں',
-    breedTitle: 'نسل منتخب کریں', breedIntro: 'قریب ترین نسل چنیں۔ ہر نسل کا اپنا پروفائل ہے۔', changeAnimal: 'جانور بدلیں',
-    measureTitle: 'جانور کی ناپ لیں', girthShort: 'دل کی گھیرائی', lengthShort: 'جسم کی لمبائی', girth: 'دل کی گھیرائی (G)', length: 'جسم کی لمبائی (L)',
-    girthHelp: 'اگلی ٹانگوں کے پیچھے سینے کے گرد ناپ لیں۔', lengthHelp: 'کندھے کے نقطے سے دم کے ساتھ والی ہڈی تک ناپیں۔',
-    tag: 'جانور کا ٹیگ نمبر', optional: 'اختیاری', tip: 'ٹیپ سیدھی اور مناسب کساؤ کے ساتھ رکھیں، زیادہ نہ کھینچیں۔',
+    breedTitle: 'نسل منتخب کریں', breedIntro: 'قریب ترین نسل چنیں۔ ہر نسل کا حساب الگ ہے۔', changeAnimal: 'جانور بدلیں',
+    measureTitle: 'جانور کی ناپ لیں', girthShort: 'سینے کی گھیرائی', lengthShort: 'جسم کی لمبائی', girth: 'سینے کی گھیرائی (G)', length: 'جسم کی لمبائی (L)',
+    girthHelp: 'اگلی ٹانگوں کے پیچھے سینے کے گرد ناپ لیں۔', lengthHelp: 'کندھے کی نوک سے دم کے پاس والی ہڈی تک ناپ لیں۔',
+    tag: 'جانور کا ٹیگ نمبر', optional: 'اختیاری', tip: 'فیتہ سیدھا اور ہلکا کسا ہوا رکھیں، زیادہ نہ کھینچیں۔',
     calc: 'وزن نکالیں', changeBreed: 'نسل بدلیں',
     required: 'یہ ناپ درج کریں۔', invalid: 'درست عدد درج کریں۔', range: 'ناپ {min} سے {max} سینٹی میٹر کے درمیان ہونی چاہیے۔',
     resultTitle: 'وزن کا نتیجہ', report: 'وزن کی رپورٹ', liveWeight: 'زندہ وزن',
     tradeWeight: 'تجارتی وزن', maunds: 'من', meat: 'گوشت کا تخمینہ (50 فیصد)', measurements: 'گھیرائی × لمبائی',
     tagShort: 'ٹیگ نمبر', noTag: 'ٹیگ نہیں', animal: 'جانور', breed: 'نسل', date: 'تاریخ',
-    formula: 'فارمولا', estimation: 'صرف حوالے کے لیے۔ یہ کانٹے کا وزن نہیں۔',
+    formula: 'فارمولا', estimation: 'صرف اندازے کے لیے۔ یہ کانٹے کا وزن نہیں۔',
     share: 'نتیجہ شیئر کریں', whatsapp: 'واٹس ایپ', image: 'تصویر', pdf: 'پی ڈی ایف', csv: 'ایکسل فائل',
     newCalc: 'دوسرے جانور کا وزن', changeMeasure: 'ناپ بدلیں',
-    historyTitle: 'محفوظ وزن', clear: 'صاف کریں', backToCalc: 'کیلکولیٹر پر واپس',
+    historyTitle: 'محفوظ وزن', clear: 'سب حذف کریں', backToCalc: 'کیلکولیٹر پر واپس',
     noHistory: 'ابھی کوئی وزن محفوظ نہیں۔ ہر نتیجہ اسی فون میں یہاں محفوظ ہوتا ہے۔',
     confirmClearHistory: 'تمام محفوظ وزن حذف کریں؟',
-    disclaimer: 'صرف حوالے کے لیے۔ یہ اندازہ ہے، کانٹے کا وزن نہیں۔ خرید و فروخت یا دوا کی خوراک کے لیے صرف اسی پر انحصار نہ کریں؛ کانٹے پر وزن کریں یا اپنے ویٹرنری ڈاکٹر سے تصدیق کریں۔',
+    disclaimer: 'صرف اندازے کے لیے۔ یہ کانٹے کا وزن نہیں۔ خرید و فروخت یا دوا کی خوراک کے لیے صرف اسی پر انحصار نہ کریں؛ کانٹے پر وزن کریں یا اپنے ویٹرنری ڈاکٹر سے تصدیق کریں۔',
     copied: 'نتیجہ کاپی ہو گیا۔ کہیں بھی پیسٹ کریں۔', copyFailed: 'کاپی نہیں ہو سکا۔ براہ کرم واٹس ایپ استعمال کریں۔',
     imageSaved: 'تصویر محفوظ ہو گئی۔', imageFailed: 'تصویر نہیں بن سکی۔ براہ کرم پی ڈی ایف آزمائیں۔',
     csvSaved: 'ایکسل فائل محفوظ ہو گئی۔', historyCleared: 'محفوظ وزن صاف ہو گئے۔', storageOff: 'یہ فون ایپ کو ڈیٹا محفوظ نہیں کرنے دے رہا۔',
-    shareHeading: 'پاکستان لائیو اسٹاک وزن کا نتیجہ', langSwitch: 'Switch to English'
+    shareHeading: 'مویشی کے وزن کا نتیجہ', langSwitch: 'Switch to English'
   }
 };
 // Where the tape goes on each outline, in % of the picture (animal faces right).
@@ -247,7 +249,7 @@ function fillProfile() {
   const m = state.profile?.mobile;
   if (m) {   // show the country and the national part, so the form reads like what was typed
     const cc = state.profile.cc ?? ccOf(m);
-    $('#country').value = $('#rCountry').value = cc; store.set('plw-cc', cc);
+    $('#country').value = $('#rCountry').value = cc; store.set('plw-cc', cc); mobileHints();
     $('#mobile').value = cc === '92' || !cc ? m : m.slice(1 + cc.length);
   }
   mobileHints();
@@ -269,8 +271,13 @@ for (const [sel, inp, help] of [['#country', '#mobile', '#mobileHelp'], ['#rCoun
   const el = $(sel); el.innerHTML = COUNTRIES.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
   el.value = store.get('plw-cc') ?? '92'; if (el.selectedIndex < 0) el.value = '92';
   el.addEventListener('change', () => { store.set('plw-cc', el.value); $('#country').value = $('#rCountry').value = el.value; mobileHints(); });
+  for (const ev of ['pointerdown', 'keydown']) el.addEventListener(ev, () => ccLabels(el, true));
+  el.addEventListener('blur', () => ccLabels(el, false));
 }
-function mobileHints() { mobileHint('#country', $('#mobile'), '#mobileHelp'); mobileHint('#rCountry', $('#rMobile'), '#rHelp'); }
+function ccLabels(el, open) {
+  for (const o of el.options) o.textContent = open || !o.selected ? COUNTRIES.find(c => c[0] === o.value)[1] : (o.value ? '+' + o.value : 'Other');
+}
+function mobileHints() { mobileHint('#country', $('#mobile'), '#mobileHelp'); mobileHint('#rCountry', $('#rMobile'), '#rHelp'); ccLabels($('#country'), false); ccLabels($('#rCountry'), false); }
 // Adds restored records to this phone's history (by id, newest first) and takes over the farmer's id.
 function adoptFarm(id, calcs, profile) {
   const back = (calcs || []).flatMap(c => {
@@ -291,8 +298,9 @@ $('#profileForm').addEventListener('submit', async e => {
   const err = $('#profileError'), cc = $('#country').value, mobile = p.mobile && cleanMobile(cc, p.mobile);
   if (!missing.length && !mobile) missing.push('mobile');
   for (const f of PROFILE_FIELDS) $('#' + f).setAttribute('aria-invalid', String(missing.includes(f)));
-  if (missing.length) { err.textContent = L(missing.length === 1 && p.mobile && !mobile ? mobileBadKey(cc) : 'profileError'); err.hidden = false; $('#' + missing[0]).focus(); return; }
-  err.hidden = true;
+  const mErr = $('#mobileError'), badMobile = missing.length === 1 && p.mobile && !mobile;
+  err.hidden = mErr.hidden = true;
+  if (missing.length) { const box = badMobile ? mErr : err; box.textContent = L(badMobile ? mobileBadKey(cc) : 'profileError'); box.hidden = false; $('#' + missing[0]).focus(); return; }
   p.mobile = mobile; p.cc = cc; $('#mobile').value = cc === '92' || !cc ? mobile : mobile.slice(1 + cc.length); store.set('plw-cc', cc); p.contactOk = $('#contactOk').checked;
   const fresh = !state.profile, saved = fresh && store.get('plw-saved-farm');
   // A different mobile number than the saved farm means a different farmer; the same number continues that farm.
@@ -690,6 +698,26 @@ $('#clearHistory').addEventListener('click', () => {
   store.del('plw-history'); renderHistory(); toast(L('historyCleared'));
 });
 for (const b of $$('[data-go]')) b.addEventListener('click', () => { if (b.dataset.go === 'profile') { state.signupOpen = true; state.restoreOpen = false; } show(b.dataset.go); });
+
+/* ---------- install prompt ---------- */
+// Chrome on Android hands us a ready prompt; an iPhone has none, so we show the two taps instead.
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let installEvent = null;
+function showInstall(force) {
+  if (standalone || (!force && store.get('plw-install') === 'later')) return;
+  $('#installSteps').hidden = true; $('#installBar').hidden = false; $('#installLink').hidden = false;
+  if (force) $('#installBar').scrollIntoView({ block: 'center' });
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; showInstall(false); });
+window.addEventListener('appinstalled', () => { $('#installBar').hidden = true; $('#installLink').hidden = true; });
+$('#installGo').addEventListener('click', async () => {
+  if (installEvent) { installEvent.prompt(); const c = await installEvent.userChoice.catch(() => null); installEvent = null; if (c?.outcome === 'accepted') $('#installBar').hidden = true; return; }
+  const steps = $('#installSteps'); steps.textContent = L(isIos ? 'installIos' : 'installMenu'); steps.hidden = false;
+});
+$('#installLater').addEventListener('click', () => { store.set('plw-install', 'later'); $('#installBar').hidden = true; });
+$('#installLink').addEventListener('click', () => showInstall(true));
+if (!standalone) { $('#installLink').hidden = false; if (isIos || /android/i.test(navigator.userAgent)) setTimeout(() => showInstall(false), 1500); }
 
 /* ---------- start ---------- */
 fillProfile(); syncTheme(); applyLanguage(); syncFarmer(); flush();

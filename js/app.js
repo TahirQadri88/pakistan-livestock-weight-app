@@ -63,6 +63,7 @@ const TEXT = {
     newCalc: 'Weigh another animal', changeMeasure: 'Change measurements',
     farmReport: 'Farm report', pdfReport: 'PDF report', farmReportTitle: 'Farm Weight Report', colNo: 'No.', colGirth: 'Girth', colLength: 'Length', colWeight: 'Weight',
     reportDate: 'Report date', animalsCount: 'Animals', totalWeight: 'Total live weight', avgWeight: 'Average weight', byType: 'By animal type', pageOf: 'Page {n} of {t}', tagWord: 'Tag',
+    summary: 'Summary', period: 'Weights period', colType: 'Type', colTotal: 'Total', colAvg: 'Average', colLightest: 'Lightest', colHeaviest: 'Heaviest', subtotal: 'Subtotal', nAnimals: '{n} animals', reportMethod: "Method: Schaeffer's formula.",
     historyTitle: 'Saved weights', clear: 'Delete all', backToCalc: 'Back to calculator',
     noHistory: 'No weights saved yet. Each result you calculate is kept here on this phone.',
     confirmClearHistory: 'Delete all saved weights?',
@@ -118,6 +119,7 @@ const TEXT = {
     newCalc: 'دوسرے جانور کا وزن', changeMeasure: 'ناپ بدلیں',
     farmReport: 'فارم رپورٹ', pdfReport: 'پی ڈی ایف رپورٹ', farmReportTitle: 'فارم وزن رپورٹ', colNo: 'نمبر', colGirth: 'گھیرائی', colLength: 'لمبائی', colWeight: 'وزن',
     reportDate: 'رپورٹ کی تاریخ', animalsCount: 'جانور', totalWeight: 'کل زندہ وزن', avgWeight: 'اوسط وزن', byType: 'جانور کی قسم', pageOf: 'صفحہ {n} از {t}', tagWord: 'ٹیگ نمبر',
+    summary: 'خلاصہ', period: 'وزن کی مدت', colType: 'قسم', colTotal: 'کل', colAvg: 'اوسط', colLightest: 'سب سے ہلکا', colHeaviest: 'سب سے بھاری', subtotal: 'ذیلی کل', nAnimals: '{n} جانور', reportMethod: 'طریقہ: شیفر فارمولا۔',
     historyTitle: 'محفوظ وزن', clear: 'سب حذف کریں', backToCalc: 'کیلکولیٹر پر واپس',
     noHistory: 'ابھی کوئی وزن محفوظ نہیں۔ ہر نتیجہ اسی فون میں یہاں محفوظ ہوتا ہے۔',
     confirmClearHistory: 'تمام محفوظ وزن حذف کریں؟',
@@ -541,8 +543,9 @@ function download(name, blob) {
 // Stops a spreadsheet from treating typed text (e.g. "=A1") as a formula.
 const csvCell = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replaceAll('"', '""') + '"'; };
 function exportCsv() {
-  const list = readHistory(); if (!list.length && state.result) list.push(state.result);
+  let list = readHistory(); if (!list.length && state.result) list.push(state.result);
   if (!list.length) return;
+  list = groupByType(list).flatMap(g => g.rows); // grouped by animal type, newest first
   const head = ['Date', 'Farm', 'Owner', 'City', 'Mobile', 'Tag ID', 'Animal', 'Breed', 'Divisor (D)', 'Girth (cm)', 'Length (cm)', 'Live weight (kg)', 'Trade weight (maunds)', 'Meat estimate (kg)'];
   const rows = list.map(r => { const { maunds, meat } = deriveWeights(r.weight); return [fmtDate(r.date), r.profile?.farm, r.profile?.owner, r.profile?.city, r.profile?.mobile, r.tag || '', r.animal, r.breed, r.density, r.girth, r.length, fmt(r.weight), fmt(maunds), fmt(meat)]; });
   const body = '﻿' + [head, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n');
@@ -683,8 +686,15 @@ async function exportPdf() {
 }
 
 /* ---------- farm report (all saved animals, A4 pages drawn on canvases) ---------- */
+// Groups records by animal type in the fixed order cattle, buffalo, sheep, goat (anything else last), newest first.
+function groupByType(list) {
+  const groups = new Map();
+  for (const r of list) { const k = animalKeyOf(r) || 'other'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
+  const order = [...ANIMALS, 'other'].filter(k => groups.has(k));
+  return order.map(k => ({ key: k, rows: groups.get(k).slice().sort((a, b) => Date.parse(b.date) - Date.parse(a.date)) }));
+}
 async function buildFarmReportPages(list) {
-  const ur = state.lang === 'ur', W = 1240, H = 1754, M = 60, RH = 54;
+  const ur = state.lang === 'ur', W = 1240, H = 1754, M = 60;
   const URDU = 'Mehr, Manrope', URDU_HEAD = 'Aslam, Mehr, Archivo';
   const body = ur ? URDU : 'Manrope', display = ur ? URDU_HEAD : 'Archivo';
   const sample = ur ? 'وزن' : 'Weight';
@@ -692,118 +702,149 @@ async function buildFarmReportPages(list) {
   const prof = state.profile || list.find(r => r.profile?.farm)?.profile || {};
   const day = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
   const shortDate = iso => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : day.format(d); };
-  const cols = [ // key, width, align ('s' start, 'c' centre)
-    ['no', 60, 'c'], ['tag', 150, 's'], ['animal', 130, 's'], ['breed', 260, 's'], ['girth', 90, 'c'], ['length', 90, 'c'], ['weight', 140, 'c'], ['date', 200, 's']
-  ];
-  const TW = W - 2 * M; // 1120, equals the sum of the column widths
-  const offs = []; { let o = 0; for (const c of cols) { offs.push(o); o += c[1]; } }
-  const left = (o, w) => ur ? W - M - o - w : M + o; // left edge of a box that starts o from the start edge
+  const TW = W - 2 * M, FOOT = H - 110, LIMIT = FOOT - 24, NEXT_Y = 160, RH = 50;
+  const side = ur ? 'right' : 'left', far = ur ? 'left' : 'right', S = ur ? W - M : M, E = ur ? M : W - M;
   const hasAr = s => /[؀-ۿ]/.test(s);
-  const total = list.reduce((a, r) => a + r.weight, 0), counts = new Map();
-  for (const r of list) { const k = animalKeyOf(r) || r.animal || '-'; counts.set(k, (counts.get(k) || 0) + 1); }
-  const typeRows = [...counts.entries()].map(([k, n]) => [PROFILES[k] ? PROFILES[k][state.lang] : String(k), n]);
-  const SUM_H = 190 + 70 + typeRows.length * 48 + 30;
-  const FOOT = H - 110, LIMIT = FOOT - 20, FIRST_Y = 514, NEXT_Y = 230;
-  const first = Math.floor((LIMIT - FIRST_Y) / RH), next = Math.floor((LIMIT - NEXT_Y) / RH);
-  const chunks = []; let i = 0;
-  while (i < list.length) { const cap = chunks.length ? next : first; chunks.push(list.slice(i, i + cap)); i += cap; }
-  if (!chunks.length) chunks.push([]);
-  const lastY = (chunks.length === 1 ? FIRST_Y : NEXT_Y) + chunks[chunks.length - 1].length * RH;
-  const summaryOwn = lastY + SUM_H > LIMIT; // not enough room under the table: summary gets its own page
-  const pageCount = chunks.length + (summaryOwn ? 1 : 0), logo = $('.brand img'), out = [];
-  const thead = ['colNo', 'tagShort', 'animal', 'breed', 'colGirth', 'colLength', 'colWeight', 'date'];
-  for (let pg = 0; pg < pageCount; pg++) {
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const x = c.getContext('2d'); x.textBaseline = 'middle';
-    const t = (s, px, y, font, color, align = 'left', maxW = 0) => {
-      s = String(s ?? ''); x.font = font; x.fillStyle = color; x.textAlign = align; x.direction = hasAr(s) ? 'rtl' : 'ltr';
-      if (maxW && x.measureText(s).width > maxW) { while (s.length > 1 && x.measureText(s + '…').width > maxW) s = s.slice(0, -1); s += '…'; }
-      x.fillText(s, px, y);
-    };
-    const side = ur ? 'right' : 'left', far = ur ? 'left' : 'right', S = ur ? W - M : M, E = ur ? M : W - M;
+  const typeName = (k, r) => PROFILES[k] ? PROFILES[k][state.lang] : (r?.animal || '-');
+  const groups = groupByType(list);
+  const sum = rows => rows.reduce((a, r) => a + r.weight, 0);
+  const stats = rows => { const w = rows.map(r => r.weight), t = sum(rows); return { n: rows.length, total: t, avg: t / rows.length, min: Math.min(...w), max: Math.max(...w) }; };
+  const logo = $('.brand img'), canvases = [];
+  let c, x, y;
+  const t = (s, px, py, font, color, align = 'left', maxW = 0) => {
+    s = String(s ?? ''); x.font = font; x.fillStyle = color; x.textAlign = align; x.direction = hasAr(s) ? 'rtl' : 'ltr';
+    if (maxW && x.measureText(s).width > maxW) { // shrink up to 25%, then cut
+      const m = font.match(/(\d+)px/), size = m ? Number(m[1]) : 0; let f = font, px2 = size;
+      while (size && px2 > size * 0.75 && x.measureText(s).width > maxW) { px2 -= 1; f = font.replace(/\d+px/, px2 + 'px'); x.font = f; }
+      if (x.measureText(s).width > maxW) { while (s.length > 1 && x.measureText(s + '…').width > maxW) s = s.slice(0, -1); s += '…'; }
+    }
+    x.fillText(s, px, py);
+  };
+  // number followed by its unit, in reading order for the current language
+  const numUnit = (num, unit, px, py, nf, uf, nc, uc, maxW) => {
+    x.font = nf; let w = x.measureText(num).width; const unitW = () => { x.font = uf; return x.measureText(unit).width + 10; };
+    let f = nf; if (unit && w + unitW() > maxW) { const sz = Number(nf.match(/(\d+)px/)[1]); let q = sz; while (q > sz * 0.6 && w + unitW() > maxW) { q -= 2; f = nf.replace(/\d+px/, q + 'px'); x.font = f; w = x.measureText(num).width; } }
+    x.font = f; x.direction = 'ltr'; x.fillStyle = nc; x.textAlign = ur ? 'right' : 'left'; x.fillText(num, px, py);
+    if (unit) { x.font = uf; x.fillStyle = uc; x.direction = hasAr(unit) ? 'rtl' : 'ltr'; x.textAlign = ur ? 'right' : 'left'; x.fillText(unit, ur ? px - w - 10 : px + w + 10, py + 2); }
+  };
+  const newPage = () => {
+    c = document.createElement('canvas'); c.width = W; c.height = H; x = c.getContext('2d'); x.textBaseline = 'middle';
+    const first = !canvases.length; canvases.push(c);
     x.fillStyle = '#F6F3EA'; x.fillRect(0, 0, W, H);
-    const bandH = pg === 0 ? 210 : 130;
+    const bandH = first ? 210 : 130, lh = first ? 100 : 70;
     x.fillStyle = '#000'; x.fillRect(0, 0, W, bandH);
-    const lh = pg === 0 ? 100 : 70;
     if (logo?.complete && logo.naturalWidth) { const lw = lh * logo.naturalWidth / logo.naturalHeight; x.drawImage(logo, ur ? W - M - lw : M, (bandH - lh) / 2, lw, lh); }
     const tx = ur ? W - M - 130 : M + 130;
-    t(L('farmReportTitle'), tx, pg === 0 ? 86 : 52, `800 ${ur ? 50 : 54}px ${display}`, '#fff', side);
-    t(`${BRAND.name} · ${BRAND.site}`, tx, pg === 0 ? 156 : 100, '700 26px Manrope', '#FFF200', side);
-    let y;
-    if (pg === 0) {
-      const fields = [[L('farm'), prof.farm], [L('owner'), prof.owner], [L('city'), prof.city], [L('mobile'), prof.mobile], [L('reportDate'), shortDate(new Date().toISOString())]];
-      const cw = TW / 3;
-      fields.forEach(([k, v], n) => {
-        const col = n % 3, row = Math.floor(n / 3), px = ur ? W - M - col * cw : M + col * cw, yy = 250 + row * 112;
-        t(k, px, yy, `500 22px ${body}`, '#6B675C', side);
-        const vs = String(v || '-'), vf = hasAr(vs) ? URDU : 'Manrope';
-        x.font = `700 30px ${vf}`;
-        if (x.measureText(vs).width <= cw - 24) t(vs, px, yy + 44, `700 30px ${vf}`, '#141414', side);
-        else { // too long for one line: two lines at a smaller size, cut with an ellipsis only if still too long
-          const f = `700 26px ${vf}`, words = vs.split(' '), lines = ['']; x.font = f;
-          for (const wd of words) { const tryLine = lines.at(-1) ? lines.at(-1) + ' ' + wd : wd; if (x.measureText(tryLine).width <= cw - 24 || !lines.at(-1)) lines[lines.length - 1] = tryLine; else lines.push(wd); }
-          const rest = lines.slice(1).join(' ');
-          t(lines[0], px, yy + 36, f, '#141414', side, cw - 24);
-          if (rest) t(rest, px, yy + 68, f, '#141414', side, cw - 24);
-        }
-      });
-      y = FIRST_Y - 70;
-    } else y = NEXT_Y - 70;
-    const body_ = pg < chunks.length ? chunks[pg] : [];
-    if (pg < chunks.length) {
-      // table header
-      x.fillStyle = '#141414'; x.fillRect(M, y, TW, 70);
-      cols.forEach(([key, w, al], n) => {
-        const l = left(offs[n], w), label = L(thead[n]), unit = key === 'girth' || key === 'length' ? 'cm' : key === 'weight' ? 'kg' : '';
-        const px = al === 'c' ? l + w / 2 : (ur ? l + w - 10 : l + 10), a = al === 'c' ? 'center' : side;
-        t(label, px, y + (unit ? 24 : 36), `700 ${ur ? 22 : 21}px ${body}`, '#fff', a, w - 14);
-        if (unit) t(unit, px, y + 52, '700 17px Manrope', '#FFF200', a);
-      });
-      y += 70;
-      const startNo = chunks.slice(0, pg).reduce((a, ch) => a + ch.length, 0);
-      body_.forEach((r, n) => {
-        const ry = y + n * RH;
-        x.fillStyle = n % 2 ? '#F6F3EA' : '#FFFFFF'; x.fillRect(M, ry, TW, RH);
-        x.fillStyle = '#E7E3D8'; x.fillRect(M, ry + RH - 1, TW, 1);
-        const vals = { no: String(startNo + n + 1), tag: r.tag || '-', animal: animalName(r), breed: breedName(r).replace(/\s*[(（].*$/, ''), girth: String(r.girth), length: String(r.length), weight: fmt(r.weight), date: shortDate(r.date) };
-        cols.forEach(([key, w, al], k) => {
-          const l = left(offs[k], w), v = vals[key], isAr = hasAr(v), font = key === 'weight' ? '800 26px Manrope' : `${key === 'no' ? 500 : 700} ${isAr ? 23 : 24}px ${isAr ? URDU : 'Manrope'}`;
-          const px = al === 'c' ? l + w / 2 : (ur ? l + w - 10 : l + 10);
-          t(v, px, ry + RH / 2 + (isAr ? 2 : 0), font, key === 'no' ? '#6B675C' : '#141414', al === 'c' ? 'center' : side, w - 16);
-        });
-      });
-      y += body_.length * RH;
+    t(L('farmReportTitle'), tx, first ? 86 : 52, `800 ${ur ? 50 : 54}px ${display}`, '#fff', side);
+    t(`${BRAND.name} · ${BRAND.site}`, tx, first ? 156 : 100, '700 26px Manrope', '#FFF200', side);
+    y = first ? 250 : NEXT_Y;
+  };
+  // table helpers: cols = [{ k, w, al: 's'|'c', label, unit }]
+  const layout = cols => { let o = 0; return cols.map(col => { const l = ur ? W - M - o - col.w : M + o; o += col.w; return { ...col, l }; }); };
+  const cellX = col => col.al === 'c' ? col.l + col.w / 2 : (ur ? col.l + col.w - 10 : col.l + 10);
+  const cellA = col => col.al === 'c' ? 'center' : side;
+  const header = (cols, h = 70) => {
+    x.fillStyle = '#141414'; x.fillRect(M, y, TW, h);
+    for (const col of cols) {
+      t(col.label, cellX(col), y + (col.unit ? 24 : h / 2), `700 ${ur ? 22 : 21}px ${body}`, '#fff', cellA(col), col.w - 14);
+      if (col.unit) t(col.unit, cellX(col), y + 52, '700 17px Manrope', '#FFF200', cellA(col));
     }
-    if (pg === pageCount - 1) { // summary
-      let sy = summaryOwn ? NEXT_Y : y + 30;
-      x.fillStyle = '#141414'; x.beginPath(); x.roundRect(M, sy, TW, 170, 22); x.fill();
-      const stats = [[L('animalsCount'), String(list.length), ''], [L('totalWeight'), total.toFixed(2), 'KG'], [L('avgWeight'), (total / list.length).toFixed(2), 'KG']];
-      const sw = TW / 3;
-      stats.forEach(([k, v, u], n) => {
-        const px = ur ? W - M - n * sw - 30 : M + n * sw + 30;
-        t(k, px, sy + 40, `700 ${ur ? 24 : 22}px ${body}`, '#BDB8A9', side, sw - 50);
-        x.font = '800 52px Archivo'; const vw = x.measureText(v).width;
-        x.direction = 'ltr'; x.fillStyle = '#FFF200';
-        if (ur) { x.textAlign = 'right'; x.fillText(v, px, sy + 108); if (u) { x.font = '800 26px Archivo'; x.fillStyle = '#fff'; x.fillText(u, px - vw - 10, sy + 116); } }
-        else { x.textAlign = 'left'; x.fillText(v, px, sy + 108); if (u) { x.font = '800 26px Archivo'; x.fillStyle = '#fff'; x.fillText(u, px + vw + 10, sy + 116); } }
-      });
-      sy += 200;
-      t(L('byType'), S, sy + 10, `800 ${ur ? 30 : 28}px ${display}`, '#141414', side);
-      sy += 44;
-      typeRows.forEach(([k, n], q) => {
-        const ry = sy + q * 48;
-        x.fillStyle = '#E7E3D8'; x.fillRect(M, ry + 47, TW, 1);
-        t(k, S, ry + 24, `700 ${ur ? 26 : 26}px ${hasAr(k) ? URDU : 'Manrope'}`, '#141414', side);
-        t(String(n), E, ry + 24, '800 28px Archivo', '#141414', far);
-      });
+    y += h;
+  };
+  const row = (cols, vals, shade, bold) => {
+    x.fillStyle = shade ? '#F6F3EA' : '#FFFFFF'; x.fillRect(M, y, TW, RH); x.fillStyle = '#E7E3D8'; x.fillRect(M, y + RH - 1, TW, 1);
+    for (const col of cols) {
+      const v = String(vals[col.k] ?? ''), isAr = hasAr(v), wt = bold || col.k === 'weight' ? 800 : col.k === 'no' ? 500 : 700;
+      t(v, cellX(col), y + RH / 2 + (isAr ? 2 : 0), `${wt} ${isAr ? 23 : 24}px ${isAr ? URDU : 'Manrope'}`, col.k === 'no' ? '#6B675C' : '#141414', cellA(col), col.w - 16);
     }
-    // footer
-    x.fillStyle = '#000'; x.fillRect(0, FOOT, W, H - FOOT); x.fillStyle = '#FFF200'; x.fillRect(0, FOOT, W, 6);
-    t(L('estimation'), S, FOOT + 56, `500 ${ur ? 24 : 24}px ${body}`, '#fff', side, 760);
-    t(L('pageOf', { n: pg + 1, t: pageCount }), E, FOOT + 56, `700 ${ur ? 24 : 24}px ${body}`, '#FFF200', far);
-    out.push(c);
+    y += RH;
+  };
+  const sectionTitle = (text) => { t(text, S, y + 14, `800 ${ur ? 32 : 30}px ${display}`, '#141414', side); y += 44; };
+
+  newPage();
+  // 1. farm details
+  const dates = list.map(r => Date.parse(r.date)).filter(Number.isFinite).sort((a, b) => a - b);
+  const d1 = dates.length ? shortDate(new Date(dates[0]).toISOString()) : '', d2 = dates.length ? shortDate(new Date(dates.at(-1)).toISOString()) : '';
+  const fields = [[L('farm'), prof.farm], [L('owner'), prof.owner], [L('city'), prof.city], [L('mobile'), prof.mobile], [L('reportDate'), shortDate(new Date().toISOString())], [L('period'), d1 === d2 ? d1 : `${d1} – ${d2}`]];
+  const cw = TW / 3;
+  fields.forEach(([k, v], n) => {
+    const col = n % 3, r = Math.floor(n / 3), px = ur ? W - M - col * cw : M + col * cw, yy = 250 + r * 112;
+    t(k, px, yy, `500 22px ${body}`, '#6B675C', side, cw - 24);
+    const vs = String(v || '-'), vf = hasAr(vs) ? URDU : 'Manrope'; x.font = `700 30px ${vf}`;
+    if (x.measureText(vs).width <= cw - 24) t(vs, px, yy + 44, `700 30px ${vf}`, '#141414', side);
+    else { // two lines at a smaller size; cut only if still too long
+      const f = `700 26px ${vf}`, lines = ['']; x.font = f;
+      for (const wd of vs.split(' ')) { const tl = lines.at(-1) ? lines.at(-1) + ' ' + wd : wd; if (x.measureText(tl).width <= cw - 24 || !lines.at(-1)) lines[lines.length - 1] = tl; else lines.push(wd); }
+      t(lines[0], px, yy + 36, f, '#141414', side, cw - 24);
+      if (lines.length > 1) t(lines.slice(1).join(' '), px, yy + 68, f, '#141414', side, cw - 24);
+    }
+  });
+  y = 250 + 112 * 2 + 10;
+  // 2. summary tiles
+  const all = stats(list), { maunds: allMaunds, meat } = deriveWeights(all.total);
+  sectionTitle(L('summary'));
+  const gap = 16, tw = (TW - 3 * gap) / 4, th = 176;
+  const tiles = [[L('animalsCount'), String(all.n), '', ''], [L('totalWeight'), fmt(all.total), 'KG', `${fmt(allMaunds)}|${L('maunds')}`], [L('avgWeight'), fmt(all.avg), 'KG', ''], [L('meat'), '~' + fmt(meat), 'KG', '']];
+  tiles.forEach(([k, v, u, sub], n) => {
+    const tl = ur ? W - M - n * (tw + gap) - tw : M + n * (tw + gap), px = ur ? tl + tw - 22 : tl + 22, iw = tw - 44;
+    x.fillStyle = '#141414'; x.beginPath(); x.roundRect(tl, y, tw, th, 20); x.fill();
+    t(k, px, y + 34, `700 ${ur ? 22 : 20}px ${body}`, '#BDB8A9', side, iw);
+    numUnit(v, u, px, y + 94, '800 46px Archivo', '800 24px Archivo', '#FFF200', '#fff', iw);
+    if (sub) { const [sn, su] = sub.split('|'); numUnit(sn, su, px, y + 144, '700 26px Manrope', `700 ${ur ? 24 : 22}px ${ur ? URDU : 'Manrope'}`, '#fff', '#BDB8A9', iw); }
+  });
+  y += th + 36;
+  // by animal type
+  sectionTitle(L('byType'));
+  const tcols = layout([{ k: 'type', w: 300, al: 's', label: L('colType') }, { k: 'n', w: 140, al: 'c', label: L('animalsCount') }, { k: 'total', w: 190, al: 'c', label: L('colTotal'), unit: 'kg' }, { k: 'avg', w: 190, al: 'c', label: L('colAvg'), unit: 'kg' }, { k: 'min', w: 150, al: 'c', label: L('colLightest'), unit: 'kg' }, { k: 'max', w: 150, al: 'c', label: L('colHeaviest'), unit: 'kg' }]);
+  header(tcols);
+  groups.forEach((g, i) => { const st = stats(g.rows); row(tcols, { type: typeName(g.key, g.rows[0]), n: st.n, total: fmt(st.total), avg: fmt(st.avg), min: fmt(st.min), max: fmt(st.max) }, i % 2); });
+  { // bold total row
+    const row0 = y; row(tcols, { type: L('colTotal'), n: all.n, total: fmt(all.total), avg: fmt(all.avg), min: fmt(all.min), max: fmt(all.max) }, false, true);
+    x.fillStyle = '#E7E3D8'; x.fillRect(M, row0, TW, RH); x.fillStyle = '#141414'; x.fillRect(M, row0, TW, 3);
+    for (const col of tcols) { const v = String({ type: L('colTotal'), n: all.n, total: fmt(all.total), avg: fmt(all.avg), min: fmt(all.min), max: fmt(all.max) }[col.k]); t(v, cellX(col), row0 + RH / 2 + (hasAr(v) ? 2 : 0), `800 ${hasAr(v) ? 24 : 25}px ${hasAr(v) ? URDU : 'Manrope'}`, '#141414', cellA(col), col.w - 16); }
   }
-  return Promise.all(out.map(c => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), 'image/jpeg', 0.9))))
+  y += 40;
+  // 3. one section per animal type
+  const cols = layout([{ k: 'no', w: 60, al: 'c', label: L('colNo') }, { k: 'tag', w: 160, al: 's', label: L('tagShort') }, { k: 'breed', w: 280, al: 's', label: L('breed') }, { k: 'girth', w: 100, al: 'c', label: L('colGirth'), unit: 'cm' }, { k: 'length', w: 100, al: 'c', label: L('colLength'), unit: 'cm' }, { k: 'weight', w: 130, al: 'c', label: L('colWeight'), unit: 'kg' }, { k: 'maunds', w: 120, al: 'c', label: L('maunds') }, { k: 'date', w: 170, al: 's', label: L('date') }]);
+  const SUBH = 74, HEADH = 70, TITLEH = 64;
+  const subtotal = (st) => {
+    x.fillStyle = '#E7E3D8'; x.fillRect(M, y, TW, SUBH); x.fillStyle = '#141414'; x.fillRect(M, y, TW, 3);
+    const colOf = k => cols.find(q => q.k === k);
+    t(L('subtotal'), cellX(colOf('tag')), y + SUBH / 2, `800 24px ${ur ? URDU : 'Manrope'}`, '#141414', side, colOf('tag').w - 12);
+    t(L('nAnimals', { n: st.n }), cellX(colOf('breed')), y + SUBH / 2 + (ur ? 2 : 0), `700 ${ur ? 23 : 24}px ${ur ? URDU : 'Manrope'}`, '#141414', side, colOf('breed').w - 12);
+    const gc = colOf('girth'), lc = colOf('length'), midx = ur ? (lc.l + gc.l + gc.w) / 2 : (gc.l + lc.l + lc.w) / 2;
+    const two = [[midx, L('colAvg'), fmt(st.avg), 200], [colOf('weight').l + colOf('weight').w / 2, L('colTotal'), fmt(st.total), 130], [colOf('maunds').l + colOf('maunds').w / 2, L('colTotal'), fmt(deriveWeights(st.total).maunds), 120]];
+    for (const [cx, lab, val, wd] of two) { t(lab, cx, y + 22, `700 ${ur ? 20 : 18}px ${body}`, '#4A463D', 'center', wd - 10); t(val, cx, y + 52, '800 25px Manrope', '#141414', 'center', wd - 10); }
+    y += SUBH;
+  };
+  for (const g of groups) {
+    const st = stats(g.rows), rest = Math.min(3, g.rows.length), needSub = g.rows.length <= 3 ? SUBH : 0;
+    if (y + TITLEH + HEADH + rest * RH + needSub + 14 > LIMIT) newPage();
+    // heading bar
+    x.fillStyle = '#FFF200'; x.beginPath(); x.roundRect(M, y, TW, TITLEH - 8, 14); x.fill(); x.strokeStyle = '#141414'; x.lineWidth = 2; x.stroke();
+    t(typeName(g.key, g.rows[0]), ur ? W - M - 24 : M + 24, y + (TITLEH - 8) / 2 + (ur ? 3 : 0), `800 ${ur ? 34 : 32}px ${display}`, '#000', side);
+    t(L('nAnimals', { n: st.n }), ur ? M + 24 : W - M - 24, y + (TITLEH - 8) / 2 + (ur ? 2 : 0), `700 ${ur ? 26 : 26}px ${body}`, '#000', far);
+    y += TITLEH; header(cols, HEADH);
+    g.rows.forEach((r, i) => {
+      const last = i === g.rows.length - 1;
+      if (y + RH + (last ? SUBH : 0) > LIMIT) { newPage(); header(cols, HEADH); }
+      row(cols, { no: i + 1, tag: r.tag || '—', breed: breedName(r).replace(/\s*[(（].*$/, ''), girth: r.girth, length: r.length, weight: fmt(r.weight), maunds: fmt(deriveWeights(r.weight).maunds), date: shortDate(r.date) }, i % 2);
+    });
+    subtotal(st); y += 36;
+  }
+  // 4. source line once, on the last page
+  if (y + 90 > LIMIT) newPage();
+  const cite = 'Riaz, Tahir, Waseem, Asif & Khan (2018). Pakistan Journal of Science 70(3): 225.';
+  if (ur) { t(L('reportMethod'), S, y + 14, `500 24px ${URDU}`, '#4A463D', 'right'); t(cite, S, y + 54, '500 21px Manrope', '#4A463D', 'right', TW); }
+  else t(`${L('reportMethod')} ${cite}`, S, y + 20, '500 21px Manrope', '#4A463D', 'left', TW);
+  // footers
+  canvases.forEach((cv, i) => {
+    x = cv.getContext('2d'); x.textBaseline = 'middle';
+    x.fillStyle = '#000'; x.fillRect(0, FOOT, W, H - FOOT); x.fillStyle = '#FFF200'; x.fillRect(0, FOOT, W, 6);
+    t(L('estimation'), S, FOOT + 56, `500 24px ${body}`, '#fff', side, 760);
+    t(L('pageOf', { n: i + 1, t: canvases.length }), E, FOOT + 56, `700 24px ${body}`, '#FFF200', far);
+  });
+  return Promise.all(canvases.map(cv => new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), 'image/jpeg', 0.9))))
     .then(bl => Promise.all(bl.map(b => b.arrayBuffer()))).then(bufs => ({ pages: bufs.map(b => new Uint8Array(b)), w: W, h: H }));
 }
 async function exportFarmPdf() {

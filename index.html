@@ -62,6 +62,12 @@
 </header>
 
 <div class="wrap">
+  <aside id="installBar" class="install" aria-labelledby="installTitle" hidden>
+    <img src="./assets/icon-192.png" width="48" height="48" alt="">
+    <div class="install-text"><strong id="installTitle" data-i18n="installTitle">Install this app on your phone</strong><span data-i18n="installText">It opens faster and works without internet.</span></div>
+    <p id="installSteps" class="install-steps" role="status" hidden></p>
+    <div class="install-acts"><button id="installGo" class="btn primary" type="button" data-i18n="installGo">Install</button><button id="installLater" class="btn text" type="button" data-i18n="installLater">Not now</button></div>
+  </aside>
   <ol class="steps" id="steps" aria-label="Progress">
     <li data-step="profile"><span class="dot">1</span><span class="step-name" data-i18n="stepProfile">Profile</span></li>
     <li data-step="animal"><span class="dot">2</span><span class="step-name" data-i18n="stepAnimal">Animal</span></li>
@@ -138,7 +144,8 @@
         <div class="field"><label for="mobile" data-i18n="mobile">Mobile number</label>
           <div class="phone-row"><label class="sr-only" for="country" data-i18n="country">Country</label><select id="country" class="country" lang="en" dir="ltr"></select>
           <input id="mobile" name="mobile" class="ltr" required maxlength="24" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="03XX XXXXXXX" enterkeyhint="done" dir="ltr" aria-describedby="mobileHelp"></div>
-          <small id="mobileHelp" class="help"></small></div>
+          <small id="mobileHelp" class="help"></small>
+          <p id="mobileError" class="error" role="alert" hidden></p></div>
         <div class="field"><label for="city" data-i18n="city">City</label><input id="city" name="city" required maxlength="60" autocomplete="address-level2" enterkeyhint="done"></div>
         <label class="check" for="contactOk"><input id="contactOk" name="contactOk" type="checkbox" checked><span data-i18n="contactOk">Khyber Traders may send me updates, useful information on goat, cattle and dairy farming, and product offers on WhatsApp or by phone.</span></label>
         <p id="profileError" class="error" role="alert" hidden></p>
@@ -270,6 +277,7 @@
       <a href="https://whatsapp.com/channel/0029VanxPMOGOj9sbVIZaZ1J" target="_blank" rel="noopener">WhatsApp Channel</a>
     </nav>
     <div class="foot-end"><small>© 2026 Khyber Traders</small>
+      <button id="installLink" class="chip-btn hist" type="button" hidden><span>Install app</span></button>
       <button id="themeBtn" class="chip-btn hist" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-moon"/></svg><span>Dark mode</span></button></div>
   </div>
 </footer>

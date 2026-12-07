@@ -402,7 +402,7 @@ $('#animalGrid').addEventListener('click', e => {
 const ALSO = {
   cattle: {
     sahiwal: { en: 'Red Sindhi, Tharparkar, Dhanni, Bhagnari (Sibi), Dajal, Rojhan, Lohani, Achai, Brahman and Brahman cross', ur: 'ریڈ سندھی، تھرپارکر، دھنی، بھاگ ناڑی (سبی)، داجل، روجھان، لوہانی، اچئی، براہمن اور براہمن کراس' },
-    crossbred: { en: 'Holstein, Jersey cross, Australian, Angus, Charolais and other beef crosses', ur: 'ہولسٹین، جرسی کراس، آسٹریلین، اینگس، شیرولے اور دوسری بیف کراس' }
+    crossbred: { en: 'Holstein, Jersey cross, Australian, Angus and other beef crosses', ur: 'ہولسٹین، جرسی کراس، آسٹریلین، اینگس اور دوسری بیف کراس' }
   },
   buffalo: { general: { en: 'Azi Kheli and other local buffalo', ur: 'ازی خیلی اور دوسری مقامی بھینسیں' } },
   sheep: {
@@ -410,8 +410,9 @@ const ALSO = {
     general: { en: 'Thalli, Kachhi', ur: 'تھلی، کچھی' }
   },
   goat: {
-    teddy: { en: 'Barbari, Boer and Boer cross', ur: 'بربری، بوئر اور بوئر کراس' },
-    'beetal-rajanpuri': { en: 'Kamori, Nachi, Dera Din Panah, Makhi Cheeni', ur: 'کاموری، ناچی، ڈیرہ دین پناہ، مکھی چینی' }
+    teddy: { en: 'Barbari', ur: 'بربری' },
+    'beetal-rajanpuri': { en: 'Kamori, Nachi, Dera Din Panah, Makhi Cheeni', ur: 'کاموری، ناچی، ڈیرہ دین پناہ، مکھی چینی' },
+    general: { en: 'Boer and Boer cross', ur: 'بوئر اور بوئر کراس' }
   }
 };
 function renderBreeds() {

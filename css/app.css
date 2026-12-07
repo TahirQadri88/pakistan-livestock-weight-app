@@ -323,3 +323,4 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .farm-card strong:lang(ur){font:400 22px/1.6 var(--font-urdu-head);word-spacing:.22em}
 .farm-card span{color:var(--text);font-size:15px}
 .farm-card small{color:var(--muted);font-size:13.5px}
+#continueTile{border:2px solid var(--edge)}

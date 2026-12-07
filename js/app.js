@@ -39,11 +39,10 @@ const TEXT = {
     farm: 'Farm name', owner: 'Owner name', mobile: 'Mobile number', city: 'City', start: 'Start',
     signOut: 'Sign out of this farm', forgetFarm: 'Remove this farm from this phone', confirmForget: 'Remove this farm and its saved weights from this phone?',
     continueAs: 'Continue as {farm}', farmSaved: 'Saved on this phone',
-    pinLabel: '4-digit PIN (optional)', pinLabelShort: '4-digit PIN', pinHelp: 'With your mobile number and this PIN you can get your farm and saved weights back on a new phone.',
-    pinSetHelp: 'A PIN is set. Type a new one only to change it.', pinBad: 'The PIN must be exactly 4 digits.', pinNotSaved: 'PIN could not be saved. Connect to the internet and save again.',
-    tileRestore: 'I already have a farm', tileRestoreText: 'Get your farm and saved weights back with your mobile number and PIN.', tileRestoreGo: 'Get my farm back',
-    restoreTitle: 'Get your farm back', restoreIntro: 'Type the mobile number and PIN you used when you registered.', restoreBack: 'Back', restoreFill: 'Enter your mobile number and 4-digit PIN.',
-    restoreOk: 'Your farm is back. {n} saved weights restored.', restoreWrong: 'The mobile number or PIN is not correct.', restoreLocked: 'Too many wrong tries. Please try again tomorrow.', restoreOffline: 'No internet. Please connect and try again.',
+    tileRestore: 'I already have a farm', tileRestoreText: 'Get your farm and saved weights back with your mobile number.', tileRestoreGo: 'Get my farm back',
+    restoreTitle: 'Get your farm back', restoreIntro: 'Type the mobile number you used when you registered.', restoreBack: 'Back',
+    mobileBad: 'Write the mobile number like 0300 1234567. It must have 11 digits.', welcomeBack: 'Welcome back. {n} saved weights are restored.',
+    restoreOk: 'Your farm is back. {n} saved weights restored.', restoreNone: 'No farm is saved with this mobile number. Please register.', restoreLocked: 'Too many tries. Please try again after one hour.', restoreOffline: 'No internet. Please connect and try again.',
     profileError: 'Please fill in all four farm details.',
     animalTitle: 'Choose the animal', editProfile: 'Edit farm details',
     breedTitle: 'Choose the breed', breedIntro: 'Pick the closest match. Each breed uses its own profile.', changeAnimal: 'Change animal',
@@ -89,11 +88,10 @@ const TEXT = {
     farm: 'فارم کا نام', owner: 'مالک کا نام', mobile: 'موبائل نمبر', city: 'شہر', start: 'شروع کریں',
     signOut: 'اس فارم سے باہر نکلیں', forgetFarm: 'اس فارم کو اس فون سے ہٹا دیں', confirmForget: 'کیا اس فارم اور اس کے محفوظ وزن کو اس فون سے ہٹا دیں؟',
     continueAs: '{farm} کے طور پر جاری رکھیں', farmSaved: 'اس فون پر محفوظ ہے',
-    pinLabel: 'چار ہندسوں کا پن (اختیاری)', pinLabelShort: 'چار ہندسوں کا پن', pinHelp: 'موبائل نمبر اور اس پن سے آپ نئے فون پر اپنا فارم اور محفوظ وزن واپس لے سکتے ہیں۔',
-    pinSetHelp: 'پن لگا ہوا ہے۔ بدلنا ہو تو ہی نیا پن لکھیں۔', pinBad: 'پن صرف چار ہندسوں کا ہونا چاہیے۔', pinNotSaved: 'پن محفوظ نہیں ہو سکا۔ انٹرنیٹ سے جڑیں اور دوبارہ محفوظ کریں۔',
-    tileRestore: 'میرا فارم پہلے سے موجود ہے', tileRestoreText: 'موبائل نمبر اور پن سے اپنا فارم اور محفوظ وزن واپس لیں۔', tileRestoreGo: 'میرا فارم واپس لیں',
-    restoreTitle: 'اپنا فارم واپس لیں', restoreIntro: 'رجسٹر کرتے وقت جو موبائل نمبر اور پن دیا تھا وہ لکھیں۔', restoreBack: 'واپس جائیں', restoreFill: 'موبائل نمبر اور چار ہندسوں کا پن لکھیں۔',
-    restoreOk: 'آپ کا فارم واپس آ گیا۔ {n} محفوظ وزن بحال ہوئے۔', restoreWrong: 'موبائل نمبر یا پن درست نہیں ہے۔', restoreLocked: 'بہت زیادہ غلط کوششیں ہو گئیں۔ براہ کرم کل دوبارہ کوشش کریں۔', restoreOffline: 'انٹرنیٹ نہیں ہے۔ براہ کرم جڑیں اور دوبارہ کوشش کریں۔',
+    tileRestore: 'میرا فارم پہلے سے موجود ہے', tileRestoreText: 'اپنے موبائل نمبر سے اپنا فارم اور محفوظ وزن واپس لیں۔', tileRestoreGo: 'میرا فارم واپس لیں',
+    restoreTitle: 'اپنا فارم واپس لیں', restoreIntro: 'رجسٹر کرتے وقت جو موبائل نمبر دیا تھا وہ لکھیں۔', restoreBack: 'واپس جائیں',
+    mobileBad: 'موبائل نمبر اس طرح لکھیں: ⁦0300 1234567⁩۔ اس میں 11 ہندسے ہونے چاہییں۔', welcomeBack: 'خوش آمدید۔ آپ کے {n} محفوظ وزن بحال ہو گئے ہیں۔',
+    restoreOk: 'آپ کا فارم واپس آ گیا۔ {n} محفوظ وزن بحال ہوئے۔', restoreNone: 'اس موبائل نمبر پر کوئی فارم محفوظ نہیں ہے۔ براہ کرم رجسٹر کریں۔', restoreLocked: 'بہت زیادہ کوششیں ہو گئیں۔ براہ کرم ایک گھنٹے بعد دوبارہ کوشش کریں۔', restoreOffline: 'انٹرنیٹ نہیں ہے۔ براہ کرم جڑیں اور دوبارہ کوشش کریں۔',
     profileError: 'براہ کرم فارم کی چاروں معلومات مکمل کریں۔',
     animalTitle: 'جانور منتخب کریں', editProfile: 'فارم کی معلومات بدلیں',
     breedTitle: 'نسل منتخب کریں', breedIntro: 'قریب ترین نسل چنیں۔ ہر نسل کا اپنا پروفائل ہے۔', changeAnimal: 'جانور بدلیں',
@@ -201,10 +199,9 @@ function refreshGuest() {
   $('#welcome').hidden = !welcome; $('#restore').hidden = !restoring; $('#signup').hidden = welcome || restoring;
   const saved = state.profile ? null : store.get('plw-saved-farm');
   $('#continueWrap').hidden = !saved?.farm;
-  if (saved?.farm) { $('#continueName').textContent = L('continueAs', { farm: `\u2068${saved.farm}\u2069` }); $('#continueSub').textContent = `${saved.owner} · ${saved.city}`; }
+  if (saved?.farm) { $('#continueName').innerHTML = esc(L('continueAs', { farm: '\u0001' })).replace('\u0001', `<bdi>${esc(saved.farm)}</bdi>`); $('#continueSub').innerHTML = `<bdi>${esc(saved.owner)}</bdi> · <bdi>${esc(saved.city)}</bdi>`; }
   $('#farmCard').hidden = !state.profile;
-  if (state.profile) { $('#farmCardName').textContent = state.profile.farm; $('#farmCardSub').textContent = `${state.profile.owner} · ${state.profile.city}`; }
-  $('#pinHelp').textContent = L(state.profile?.pinSet ? 'pinSetHelp' : 'pinHelp');
+  if (state.profile) { $('#farmCardName').innerHTML = `<bdi>${esc(state.profile.farm)}</bdi>`; $('#farmCardSub').innerHTML = `<bdi>${esc(state.profile.owner)}</bdi> · <bdi>${esc(state.profile.city)}</bdi>`; }
   $('#guestTile').hidden = over; $('#welcomeOver').hidden = !over;
   for (const b of $$('.lang-tile')) b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang));
   $('#guestLock').hidden = !guest;
@@ -240,26 +237,48 @@ $('#themeBtn').addEventListener('click', () => {
 
 /* ---------- profile ---------- */
 const PROFILE_FIELDS = ['farm', 'owner', 'mobile', 'city'];
-function fillProfile() { for (const f of [...PROFILE_FIELDS, 'pin']) $('#' + f).value = state.profile?.[f] || ''; $('#contactOk').checked = state.profile?.contactOk !== false; }
-$('#profileForm').addEventListener('submit', e => {
+function fillProfile() { for (const f of PROFILE_FIELDS) $('#' + f).value = state.profile?.[f] || ''; $('#contactOk').checked = state.profile?.contactOk !== false; }
+// Mobile: 03XXXXXXXXX, +923XXXXXXXXX, 923XXXXXXXXX or 00923XXXXXXXXX (spaces and dashes allowed) -> "03XX XXXXXXX", or null.
+function cleanMobile(v) {
+  const d = String(v).replace(/[\s\-()]/g, '').replace(/^\+/, ''), x = /^(?:0092|92)(3\d{9})$/.exec(d) || /^0(3\d{9})$/.exec(d);
+  return x ? `0${x[1].slice(0, 3)} ${x[1].slice(3)}` : null;
+}
+// Adds restored records to this phone's history (by id, newest first) and takes over the farmer's id.
+function adoptFarm(id, calcs, profile) {
+  const back = (calcs || []).flatMap(c => {
+    const b = PROFILES[c.animal] && findBreed(c.animal, c.breed); if (!b) return [];
+    return [{ id: c.id, date: c.at, profile: { ...profile }, animalKey: c.animal, breedKey: b.key, animal: PROFILES[c.animal].en, breed: b.en, breedUr: b.ur, tag: c.tag || '', girth: c.girth, length: c.length, density: c.density, weight: c.weight }];
+  }).filter(validRecord);
+  const have = readHistory(), ids = new Set(have.map(r => r.id));
+  store.set('plw-history', [...have, ...back.filter(r => !ids.has(r.id))].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, HISTORY_LIMIT));
+  store.set('plw-id', id); state.profile = profile; state.guest.on = false; store.set('plw-guest', state.guest);
+  if (!store.set('plw-profile', profile)) toast(L('storageOff'));
+  store.del('plw-saved-farm');
+  return back.length;
+}
+$('#profileForm').addEventListener('submit', async e => {
   e.preventDefault();
   const p = Object.fromEntries(PROFILE_FIELDS.map(f => [f, $('#' + f).value.trim()]));
   const missing = PROFILE_FIELDS.filter(f => !p[f]);
+  const err = $('#profileError'), mobile = p.mobile && cleanMobile(p.mobile);
+  if (!missing.length && !mobile) missing.push('mobile');
   for (const f of PROFILE_FIELDS) $('#' + f).setAttribute('aria-invalid', String(missing.includes(f)));
-  const err = $('#profileError');
-  if (missing.length) { err.textContent = L('profileError'); err.hidden = false; $('#' + missing[0]).focus(); return; }
-  const pin = $('#pin').value.trim();
-  if (pin && !/^\d{4}$/.test(pin)) { $('#pin').setAttribute('aria-invalid', 'true'); err.textContent = L('pinBad'); err.hidden = false; $('#pin').focus(); return; }
-  $('#pin').setAttribute('aria-invalid', 'false'); err.hidden = true;
-  p.contactOk = $('#contactOk').checked;
-  p.pinSet = Boolean(pin) || Boolean(state.profile?.pinSet);   // the PIN itself is never kept on the phone
-  // Registering a new farm while another one is saved here means a different farmer.
-  if (!state.profile && store.get('plw-saved-farm')) wipeFarm();
-  state.profile = p; state.guest.on = false; store.set('plw-guest', state.guest);
-  if (!store.set('plw-profile', p)) toast(L('storageOff'));
+  if (missing.length) { err.textContent = L(missing.length === 1 && p.mobile && !mobile ? 'mobileBad' : 'profileError'); err.hidden = false; $('#' + missing[0]).focus(); return; }
+  err.hidden = true;
+  p.mobile = $('#mobile').value = mobile; p.contactOk = $('#contactOk').checked;
+  const fresh = !state.profile, saved = fresh && store.get('plw-saved-farm');
+  // A different mobile number than the saved farm means a different farmer; the same number continues that farm.
+  if (saved) { if (cleanMobile(saved.mobile) !== mobile) wipeFarm(); else store.del('plw-saved-farm'); }
+  let back = null;
+  // A new registration first asks the server whether this mobile number already has a farm (a new phone).
+  if (fresh && !saved && navigator.onLine) {
+    const btn = $('#profileForm button[type=submit]'); btn.disabled = true;
+    try { const r = await ask('/v1/restore', { mobile }, 5000); if (r.status === 200 && r.data?.farmer?.id) back = r.data; } catch { /* offline: register as new */ }
+    btn.disabled = false;
+  }
+  if (back) { const n = adoptFarm(back.farmer.id, back.calcs, p); toast(L('welcomeBack', { n })); }
+  else { state.profile = p; state.guest.on = false; store.set('plw-guest', state.guest); if (!store.set('plw-profile', p)) toast(L('storageOff')); }
   syncFarmer();
-  if (pin) ask('/v1/farmer', { id: store.get('plw-id'), ...p, lang: state.lang, pin }).then(r => { if (r.status !== 200) toast(L('pinNotSaved')); }).catch(() => toast(L('pinNotSaved')));
-  $('#pin').value = '';
   // A guest who signs up keeps the weight they just calculated.
   if (state.result && !state.result.profile?.farm) { state.result.profile = { ...p }; saveRecord(state.result); renderResult(); refreshGuest(); show('result'); return; }
   refreshGuest(); show('animal');
@@ -299,26 +318,20 @@ $('#restoreTile').addEventListener('click', () => { state.restoreOpen = true; st
 $('#restoreBack').addEventListener('click', () => { state.restoreOpen = false; show('profile', { push: false }); });
 $('#restoreForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const err = $('#restoreError'), mobile = $('#rMobile').value.trim(), pin = $('#rPin').value.trim();
-  const fail = k => { err.textContent = L(k); err.hidden = false; };
-  if (!mobile || !/^\d{4}$/.test(pin)) return fail('restoreFill');
+  const err = $('#restoreError'), mobile = cleanMobile($('#rMobile').value), fail = k => { err.textContent = L(k); err.hidden = false; };
+  if (!mobile) return fail('mobileBad');
   err.hidden = true;
-  let res; try { res = await ask('/v1/restore', { mobile, pin }); } catch { return fail('restoreOffline'); }
-  if (res.status === 429) return fail('restoreLocked');
+  let res; try { res = await ask('/v1/restore', { mobile }, 8000); } catch { return fail('restoreOffline'); }
   const f = res.data?.farmer;
-  if (res.status !== 200 || !f?.id) return fail(res.status === 401 ? 'restoreWrong' : 'restoreOffline');
-  const profile = { farm: f.farm, owner: f.owner, mobile: f.mobile, city: f.city, contactOk: f.contactOk !== false, pinSet: true };
-  const back = (res.data.calcs || []).flatMap(c => {
-    const b = PROFILES[c.animal] && findBreed(c.animal, c.breed); if (!b) return [];
-    return [{ id: c.id, date: c.at, profile: { ...profile }, animalKey: c.animal, breedKey: b.key, animal: PROFILES[c.animal].en, breed: b.en, breedUr: b.ur, tag: c.tag || '', girth: c.girth, length: c.length, density: c.density, weight: c.weight }];
-  }).filter(validRecord);
-  const have = readHistory(), ids = new Set(have.map(r => r.id));
-  store.set('plw-history', [...have, ...back.filter(r => !ids.has(r.id))].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, HISTORY_LIMIT));
-  store.set('plw-id', f.id); state.profile = profile; state.guest.on = false; store.set('plw-guest', state.guest); store.set('plw-profile', profile);
+  if (res.status === 404) return fail('restoreNone');
+  if (res.status === 429) return fail('restoreLocked');
+  if (res.status === 400) return fail('mobileBad');
+  if (res.status !== 200 || !f?.id) return fail('restoreOffline');
+  const profile = { farm: f.farm, owner: f.owner, mobile: f.mobile, city: f.city, contactOk: f.contactOk !== false };
+  const n = adoptFarm(f.id, res.data.calcs, profile);
   store.set('plw-sent', JSON.stringify({ id: f.id, ...profile, lang: state.lang }));   // the server already has these details
-  store.del('plw-saved-farm'); $('#rMobile').value = $('#rPin').value = '';
-  state.restoreOpen = false; fillProfile(); refreshGuest(); show('animal');
-  toast(L('restoreOk', { n: back.length }));
+  $('#rMobile').value = ''; state.restoreOpen = false; fillProfile(); refreshGuest(); show('animal');
+  toast(L('restoreOk', { n }));
 });
 
 /* ---------- animal & breed ---------- */

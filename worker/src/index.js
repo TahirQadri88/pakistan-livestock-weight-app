@@ -19,8 +19,8 @@ const APP_ORIGINS = [
 ];
 const WRITES_PER_HOUR = 60;       // per network address, farmer + calc together
 const LOGIN_TRIES = 5;            // wrong passwords per address per 15 minutes
-const RESTORE_TRIES = 5;          // wrong PINs per mobile number per 24 hours
-const RESTORE_TRIES_IP = 10;      // restore attempts per network address per 15 minutes
+const RESTORE_PER_HOUR = 5;       // restore attempts per network address per hour
+const RESTORE_PER_DAY = 20;       // and per 24 hours
 const LOGIN_TRIES_ALL = 40;       // wrong passwords from everyone per hour
 const SESSION_DAYS = 14;
 const PBKDF2_ROUNDS = 100000;
@@ -69,27 +69,38 @@ const peek = async (env, key, windowSeconds) =>
 const addressKey = async req => (await sha256('zw|' + (req.headers.get('cf-connecting-ip') || 'unknown'))).slice(0, 24);
 
 /* ---------- public: the app ---------- */
-// Digits only; +92 / 0092 / 92 followed by 10 digits becomes the local form 0XXXXXXXXXX.
-const normMobile = m => { const d = String(m ?? '').replace(/\D/g, ''); return /^(0092|92)\d{10}$/.test(d) ? '0' + d.slice(-10) : d; };
+// Accepts 03XXXXXXXXX, +923XXXXXXXXX, 923XXXXXXXXX, 00923XXXXXXXXX (spaces and dashes allowed); returns the 11 digits or null.
+const normMobile = m => { const d = String(m ?? '').replace(/[\s\-()]/g, '').replace(/^\+/, ''); const x = /^(?:0092|92)(3\d{9})$/.exec(d) || /^0(3\d{9})$/.exec(d); return x ? '0' + x[1] : null; };
+const showMobile = n => n.slice(0, 4) + ' ' + n.slice(4);
+
 async function saveFarmer(env, b) {
   if (!UUID.test(b.id || '')) return fail(400, 'bad-id');
-  const f = { farm: clean(b.farm, 80), owner: clean(b.owner, 80), mobile: clean(b.mobile, 24), city: clean(b.city, 60) };
-  if (!f.farm || !f.owner || !f.mobile || !f.city) return fail(400, 'missing-fields');
-  if (!/^[0-9+()\- ]{7,24}$/.test(f.mobile)) return fail(400, 'bad-mobile');
-  const pin = b.pin == null ? null : String(b.pin);
-  if (pin !== null && !/^\d{4}$/.test(pin)) return fail(400, 'bad-pin');
-  const t = now(), lang = b.lang === 'ur' ? 'ur' : 'en', ok = b.contactOk === true ? 1 : 0;   // contact only with a clear yes
+  const f = { farm: clean(b.farm, 80), owner: clean(b.owner, 80), city: clean(b.city, 60) }, mn = normMobile(clean(b.mobile, 24));
+  if (!f.farm || !f.owner || !String(b.mobile ?? '').trim() || !f.city) return fail(400, 'missing-fields');
+  if (!mn) return fail(400, 'bad-mobile');
+  const t = now(), lang = b.lang === 'ur' ? 'ur' : 'en', ok = b.contactOk === true ? 1 : 0, id = b.id.toLowerCase();   // contact only with a clear yes
+  if (!await env.DB.prepare('SELECT 1 x FROM farmers WHERE id = ?1').bind(id).first()) {
+    // A new id with a mobile number that already has a farm: the same farmer on a new phone. Update that farm, keep one row.
+    const old = await env.DB.prepare('SELECT id FROM farmers WHERE mobile_n = ?1 ORDER BY created_at LIMIT 1').bind(mn).first();
+    if (old) {
+      await env.DB.batch([
+        env.DB.prepare('UPDATE farmers SET farm = ?2, owner = ?3, mobile = ?4, city = ?5, lang = ?6, updated_at = ?7, contact_ok = ?8 WHERE id = ?1').bind(old.id, f.farm, f.owner, showMobile(mn), f.city, lang, t, ok),
+        env.DB.prepare('INSERT OR REPLACE INTO aliases (alias_id, farmer_id) VALUES (?1, ?2)').bind(id, old.id)
+      ]);
+      return null;
+    }
+  }
   await env.DB.prepare(`INSERT INTO farmers (id, farm, owner, mobile, city, lang, created_at, updated_at, contact_ok, mobile_n) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ?8, ?9)
     ON CONFLICT(id) DO UPDATE SET farm = ?2, owner = ?3, mobile = ?4, city = ?5, lang = ?6, updated_at = ?7, contact_ok = ?8, mobile_n = ?9`)
-    .bind(b.id.toLowerCase(), f.farm, f.owner, f.mobile, f.city, lang, t, ok, normMobile(f.mobile)).run();
-  if (pin !== null) { const salt = randomHex(16); await env.DB.prepare('UPDATE farmers SET pin_hash = ?2, pin_salt = ?3 WHERE id = ?1').bind(b.id.toLowerCase(), await hashPassword(pin, salt), salt).run(); }
+    .bind(id, f.farm, f.owner, showMobile(mn), f.city, lang, t, ok, mn).run();
   return null;
 }
 
 async function saveCalc(env, b, req) {
   if (!UUID.test(b.id || '')) return fail(400, 'bad-id');
-  const farmerId = b.farmerId == null ? null : String(b.farmerId).toLowerCase();
+  let farmerId = b.farmerId == null ? null : String(b.farmerId).toLowerCase();
   if (farmerId !== null && !UUID.test(farmerId)) return fail(400, 'bad-farmer');
+  if (farmerId) farmerId = (await env.DB.prepare('SELECT farmer_id FROM aliases WHERE alias_id = ?1').bind(farmerId).first())?.farmer_id ?? farmerId;   // a new phone's id points to the real farm
   const breed = Object.hasOwn(PROFILES, b.animal) ? findBreed(b.animal, b.breed) : null;
   if (!breed) return fail(400, 'bad-breed');
   const g = Number(b.girth), l = Number(b.length);
@@ -110,19 +121,13 @@ async function saveCalc(env, b, req) {
   return null;
 }
 
-// Gets a farm and its saved weights back on a new phone, with the mobile number and the PIN.
+// Gets a farm and its saved weights back on a new phone, with the mobile number.
 async function restore(req, env, body, origin) {
-  const h = cors(origin), mobile = normMobile(body.mobile), pin = String(body.pin ?? '');
-  if (await bump(env, 'r:ip:' + await addressKey(req), 900) > RESTORE_TRIES_IP) return fail(429, 'locked', h);
-  const mkey = 'r:m:' + (await sha256('zw|' + mobile)).slice(0, 24);
-  if (await peek(env, mkey, 86400) >= RESTORE_TRIES) return fail(429, 'locked', h);
-  const rows = /^\d{4}$/.test(pin) && mobile.length >= 7
-    ? (await env.DB.prepare('SELECT id, farm, owner, mobile, city, lang, contact_ok, pin_hash, pin_salt FROM farmers WHERE mobile_n = ?1 AND pin_hash IS NOT NULL ORDER BY updated_at DESC LIMIT 5').bind(mobile).all()).results : [];
-  let hit = null;
-  for (const r of rows) if (!hit && sameText(await hashPassword(pin, r.pin_salt), r.pin_hash)) hit = r;
-  if (!rows.length) await hashPassword(pin, randomHex(16));   // same effort whether or not the mobile exists
-  if (!hit) { await bump(env, mkey, 86400); return fail(401, 'wrong-pin', h); }
-  await env.DB.prepare('DELETE FROM rate WHERE k LIKE ?1').bind(mkey + ':%').run();
+  const h = cors(origin), mobile = normMobile(body.mobile), who = 'r:' + await addressKey(req);
+  if (await bump(env, who + ':h', 3600) > RESTORE_PER_HOUR || await bump(env, who + ':d', 86400) > RESTORE_PER_DAY) return fail(429, 'locked', h);
+  if (!mobile) return fail(400, 'bad-mobile', h);
+  const hit = await env.DB.prepare('SELECT id, farm, owner, mobile, city, lang, contact_ok FROM farmers WHERE mobile_n = ?1 ORDER BY created_at LIMIT 1').bind(mobile).first();
+  if (!hit) return fail(404, 'not-found', h);
   const calcs = (await env.DB.prepare('SELECT id, animal, breed, girth, length, density, weight, tag, client_at FROM calcs WHERE farmer_id = ?1 ORDER BY client_at DESC LIMIT 200').bind(hit.id).all()).results
     .map(c => ({ id: c.id, animal: c.animal, breed: c.breed, girth: c.girth, length: c.length, density: c.density, weight: c.weight, tag: c.tag, at: new Date(c.client_at * 1000).toISOString() }));
   return json({ ok: true, farmer: { id: hit.id, farm: hit.farm, owner: hit.owner, mobile: hit.mobile, city: hit.city, lang: hit.lang, contactOk: hit.contact_ok === 1 }, calcs }, 200, h);

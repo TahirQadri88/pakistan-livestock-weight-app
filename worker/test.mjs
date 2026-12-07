@@ -82,39 +82,54 @@ test('one address cannot flood the database', async () => {
   assert.equal(last.status, 429);
 });
 
-const RF = '55555555-5555-4555-8555-555555555555', RC = '66666666-6666-4666-8666-666666666666';
-const rfarmer = { id: RF, farm: 'Restore Farm', owner: 'Restore Owner', mobile: '0311 1234567', city: 'Lahore', lang: 'en', contactOk: false };
-const restore = (mobile, pin, o = {}) => call('/v1/restore', { method: 'POST', body: { mobile, pin }, origin: APP, ...o });
+const RF = '55555555-5555-4555-8555-555555555555', RC = '66666666-6666-4666-8666-666666666666', RF2 = '77777777-7777-4777-8777-777777777777';
+const rfarmer = { id: RF, farm: 'Restore Farm', owner: 'Restore Owner', mobile: '0311-1234567', city: 'Lahore', lang: 'en', contactOk: false };
+const post = (path, body, o = {}) => call(path, { method: 'POST', body, origin: APP, ip: '2.2.2.2', ...o });
+const restore = (mobile, o = {}) => post('/v1/restore', { mobile }, o);
+const farmers = () => env.DB.raw.prepare('SELECT COUNT(*) n FROM farmers').get().n;
 
-test('a PIN is saved hashed and a bad PIN is refused', async () => {
-  assert.equal((await call('/v1/farmer', { method: 'POST', body: { ...rfarmer, pin: '12ab' }, origin: APP, ip: '2.2.2.2' })).status, 400);
-  assert.equal((await call('/v1/farmer', { method: 'POST', body: { ...rfarmer, pin: '1234' }, origin: APP, ip: '2.2.2.2' })).status, 200);
+test('the mobile number must be a valid Pakistani mobile; it is stored as 03XX XXXXXXX', async () => {
+  for (const m of ['12345', '0211 1234567', '0311 123456', '0311 12345678', '+93 311 1234567', 'abc']) assert.equal((await post('/v1/farmer', { ...rfarmer, mobile: m })).status, 400, m);
+  assert.equal((await post('/v1/farmer', { ...rfarmer, mobile: '' })).status, 400);
+  assert.equal((await post('/v1/farmer', { ...rfarmer, mobile: '+92 311 1234567' })).status, 200);
   const row = env.DB.raw.prepare('SELECT * FROM farmers WHERE id = ?').get(RF);
-  assert.ok(row.pin_hash && row.pin_salt); assert.equal(row.mobile_n, '03111234567');
-  assert.ok(!JSON.stringify(row).includes('"1234"') && row.pin_hash !== '1234');
-  await call('/v1/farmer', { method: 'POST', body: rfarmer, origin: APP, ip: '2.2.2.2' });   // no pin: hash stays
-  assert.equal(env.DB.raw.prepare('SELECT pin_hash FROM farmers WHERE id = ?').get(RF).pin_hash, row.pin_hash);
-  await call('/v1/calc', { method: 'POST', body: { ...calc, id: RC, farmerId: RF, tag: 'R-1' }, origin: APP, ip: '2.2.2.2' });
+  assert.equal(row.mobile, '0311 1234567'); assert.equal(row.mobile_n, '03111234567');
+  assert.equal((await post('/v1/farmer', { ...rfarmer, mobile: '00923111234567' })).status, 200);
+  assert.equal(farmers(), 2);
+  await post('/v1/calc', { ...calc, id: RC, farmerId: RF, tag: 'R-1' });
 });
 
-test('restore: wrong PIN, right PIN, +92 typing, foreign origin', async () => {
-  assert.equal((await restore('0311 1234567', '9999', { ip: '3.3.3.3' })).status, 401);
-  assert.equal((await restore('0399 0000000', '1234', { ip: '3.3.3.3' })).status, 401);
-  assert.equal((await restore('0311 1234567', '1234', { origin: 'https://evil.example', ip: '3.3.3.3' })).status, 403);
-  const r = await restore('+92 311 1234567', '1234', { ip: '3.3.3.3' });
+test('the same mobile number on a new id keeps one farm and points the new id to it', async () => {
+  const r = await post('/v1/farmer', { ...rfarmer, id: RF2, farm: 'Renamed Farm', mobile: '923111234567' });
+  assert.equal(r.status, 200); assert.equal(farmers(), 2);
+  assert.equal(env.DB.raw.prepare('SELECT farm FROM farmers WHERE id = ?').get(RF).farm, 'Renamed Farm');
+  assert.equal(env.DB.raw.prepare('SELECT farmer_id FROM aliases WHERE alias_id = ?').get(RF2).farmer_id, RF);
+  const C2 = '88888888-8888-4888-8888-888888888888';
+  assert.equal((await post('/v1/calc', { ...calc, id: C2, farmerId: RF2, tag: 'R-2' })).status, 200);
+  const row = env.DB.raw.prepare('SELECT farmer_id, guest FROM calcs WHERE id = ?').get(C2);
+  assert.equal(row.farmer_id, RF); assert.equal(row.guest, 0);
+  await post('/v1/calc', { ...calc, id: C2, farmerId: RF2, tag: 'R-2' });
+  assert.equal(env.DB.raw.prepare('SELECT calcs FROM farmers WHERE id = ?').get(RF).calcs, 2);
+  await post('/v1/calc', { ...calc, id: C2, farmerId: RF2, girth: 170, tag: 'R-3' });   // the owner (by alias) may correct it
+  assert.equal(env.DB.raw.prepare('SELECT tag FROM calcs WHERE id = ?').get(C2).tag, 'R-3');
+});
+
+test('restore finds a farm by mobile number only; a stranger origin is refused', async () => {
+  const ip = '3.3.3.3';
+  assert.equal((await restore('0399 0000000', { ip })).status, 404);
+  assert.equal((await restore('12345', { ip })).status, 400);
+  assert.equal((await restore('0311 1234567', { origin: 'https://evil.example', ip })).status, 403);
+  const r = await restore('+92 311 1234567', { ip });
   assert.equal(r.status, 200);
   const d = await r.json();
-  assert.equal(d.farmer.id, RF); assert.equal(d.farmer.farm, 'Restore Farm'); assert.equal(d.farmer.contactOk, false);
-  assert.equal(d.calcs.length, 1); assert.equal(d.calcs[0].id, RC); assert.equal(d.calcs[0].tag, 'R-1'); assert.equal(d.calcs[0].weight, 498.46);
+  assert.equal(d.farmer.id, RF); assert.equal(d.farmer.farm, 'Renamed Farm'); assert.equal(d.farmer.mobile, '0311 1234567'); assert.equal(d.farmer.contactOk, false);
+  assert.equal(d.calcs.length, 2); assert.ok(d.calcs.some(c => c.id === RC && c.tag === 'R-1' && c.weight === 498.46));
   assert.ok(!Number.isNaN(Date.parse(d.calcs[0].at)));
-  assert.doesNotMatch(JSON.stringify(d), /pin_|salt/);
 });
 
-test('restore locks after 5 wrong tries for one mobile', async () => {
-  const L = '77777777-7777-4777-8777-777777777777';
-  await call('/v1/farmer', { method: 'POST', body: { ...rfarmer, id: L, mobile: '0322 7654321', pin: '4321' }, origin: APP, ip: '2.2.2.2' });
-  for (let i = 0; i < 5; i++) assert.equal((await restore('0322 7654321', '0000', { ip: '4.4.' + i + '.1' })).status, 401);
-  assert.equal((await restore('0322 7654321', '4321', { ip: '4.4.9.9' })).status, 429);
+test('restore is limited to 5 tries per hour from one address', async () => {
+  for (let i = 0; i < 5; i++) assert.equal((await restore('0399 0000000', { ip: '4.4.4.4' })).status, 404);
+  assert.equal((await restore('0311 1234567', { ip: '4.4.4.4' })).status, 429);
 });
 
 let cookie;
@@ -136,9 +151,9 @@ test('the portal is closed until a password is set, and only once', async () => 
 
 test('signed in, the owner sees the data', async () => {
   const s = await (await call('/admin/summary', { cookie })).json();
-  assert.equal(s.totals.farmers, 3); assert.equal(s.totals.calcs, 3); assert.equal(s.totals.guestCalcs, 1);
+  assert.equal(s.totals.farmers, 2); assert.equal(s.totals.calcs, 4); assert.equal(s.totals.guestCalcs, 1);
   const f = await (await call('/admin/farmers?q=karachi', { cookie })).json();
-  assert.equal(f.rows.length, 1); assert.ok(!('pin_hash' in f.rows[0])); assert.equal(f.rows[0].mobile, '0300 0000000');
+  assert.equal(f.rows.length, 1); assert.equal(f.rows[0].mobile, '0300 0000000');
   assert.equal((await (await call('/admin/farmers?q=%25zzz', { cookie })).json()).rows.length, 0);
   assert.equal(f.rows[0].contact_ok, 1); assert.equal(f.rows[0].animals, 'buffalo');
   assert.equal((await (await call('/admin/farmers?animal=buffalo&ok=1', { cookie })).json()).rows.length, 1);

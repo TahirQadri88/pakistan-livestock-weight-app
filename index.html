@@ -81,6 +81,13 @@
         </div>
         <h2 class="tile-head" data-i18n="chooseStart">How do you want to start?</h2>
         <div class="start-tiles">
+          <div id="continueWrap" hidden>
+            <button id="continueTile" class="tile start-tile best" type="button">
+              <strong id="continueName" dir="auto"></strong>
+              <span id="continueSub" class="tile-sub" dir="auto"></span>
+            </button>
+            <button id="forgetFarm" class="btn text danger" type="button" data-i18n="forgetFarm">Remove this farm from this phone</button>
+          </div>
           <button id="registerTile" class="tile start-tile best" type="button">
             <span class="tile-tag" data-i18n="tileBest">Best choice</span>
             <strong data-i18n="tileRegister">Register free</strong>
@@ -101,8 +108,24 @@
             </ul>
             <span class="tile-go"><span data-i18n="tileGuestGo">Try now</span><svg class="dir"><use href="#i-arrow"/></svg></span>
           </button>
+          <button id="restoreTile" class="tile start-tile" type="button">
+            <strong data-i18n="tileRestore">I already have a farm</strong>
+            <span class="tile-sub" data-i18n="tileRestoreText">Get your farm and saved weights back with your mobile number and PIN.</span>
+            <span class="tile-go"><span data-i18n="tileRestoreGo">Get my farm back</span><svg class="dir"><use href="#i-arrow"/></svg></span>
+          </button>
         </div>
         <p id="welcomeOver" class="guest-note" role="status" data-i18n="guestOver" hidden>Your 2 free guest weights are used. Sign up free to keep weighing.</p>
+      </div>
+      <div id="restore" hidden>
+        <h1 id="restoreTitle" tabindex="-1" data-i18n="restoreTitle">Get your farm back</h1>
+        <p class="lead" data-i18n="restoreIntro">Type the mobile number and PIN you used when you registered.</p>
+        <form id="restoreForm" class="fields" novalidate>
+          <div class="field"><label for="rMobile" data-i18n="mobile">Mobile number</label><input id="rMobile" name="rMobile" class="ltr" required maxlength="20" type="tel" inputmode="tel" autocomplete="tel" placeholder="03XX XXXXXXX" enterkeyhint="next"></div>
+          <div class="field"><label for="rPin" data-i18n="pinLabelShort">4-digit PIN</label><input id="rPin" name="rPin" class="ltr" required maxlength="4" type="password" inputmode="numeric" autocomplete="off" enterkeyhint="done"></div>
+          <p id="restoreError" class="error" role="alert" hidden></p>
+          <button class="btn primary" type="submit"><span data-i18n="tileRestoreGo">Get my farm back</span><svg class="dir"><use href="#i-arrow"/></svg></button>
+          <button id="restoreBack" class="btn text" type="button" data-i18n="restoreBack">Back</button>
+        </form>
       </div>
       <div id="signup" hidden>
       <h1 id="profileTitle" tabindex="-1" data-i18n="profileTitle">Your farm</h1>
@@ -111,19 +134,21 @@
         <div class="field"><label for="farm" data-i18n="farm">Farm name</label><input id="farm" name="farm" required maxlength="80" autocomplete="organization" enterkeyhint="next"></div>
         <div class="field"><label for="owner" data-i18n="owner">Owner name</label><input id="owner" name="owner" required maxlength="80" autocomplete="name" enterkeyhint="next"></div>
         <div class="field"><label for="mobile" data-i18n="mobile">Mobile number</label><input id="mobile" name="mobile" class="ltr" required maxlength="20" type="tel" inputmode="tel" autocomplete="tel" placeholder="03XX XXXXXXX" enterkeyhint="next"></div>
-        <div class="field"><label for="city" data-i18n="city">City</label><input id="city" name="city" required maxlength="60" autocomplete="address-level2" enterkeyhint="done"></div>
+        <div class="field"><label for="city" data-i18n="city">City</label><input id="city" name="city" required maxlength="60" autocomplete="address-level2" enterkeyhint="next"></div>
+        <div class="field"><label for="pin" data-i18n="pinLabel">4-digit PIN (optional)</label><input id="pin" name="pin" class="ltr" maxlength="4" type="password" inputmode="numeric" autocomplete="off" aria-describedby="pinHelp" enterkeyhint="done"><small id="pinHelp" class="help">With your mobile number and this PIN you can get your farm and saved weights back on a new phone.</small></div>
         <label class="check" for="contactOk"><input id="contactOk" name="contactOk" type="checkbox" checked><span data-i18n="contactOk">Khyber Traders may send me updates, useful information on goat, cattle and dairy farming, and product offers on WhatsApp or by phone.</span></label>
         <p id="profileError" class="error" role="alert" hidden></p>
         <button class="btn primary" type="submit"><span data-i18n="start">Start</span><svg class="dir"><use href="#i-arrow"/></svg></button>
         <p id="guestNote" class="guest-note" role="status" data-i18n="guestOver" hidden>Your 2 free guest weights are used. Sign up free to keep weighing.</p>
         <button id="guestBtn" class="btn outline" type="button" data-i18n="guestStart">Try as a guest (2 free weights)</button>
-        <button id="clearAll" class="btn text danger" type="button" data-i18n="clearAll">Clear all saved data</button>
+        <button id="signOut" class="btn text danger" type="button" data-i18n="signOut">Sign out of this farm</button>
       </form>
       </div>
     </section>
 
     <section class="screen" data-screen="animal" aria-labelledby="animalTitle" hidden>
       <h1 id="animalTitle" tabindex="-1" data-i18n="animalTitle">Choose the animal</h1>
+      <div id="farmCard" class="farm-card" hidden><strong id="farmCardName" dir="auto"></strong><span id="farmCardSub" dir="auto"></span><small id="farmCardSaved" data-i18n="farmSaved">Saved on this phone</small></div>
       <div id="animalGrid" class="animal-grid"></div>
       <button id="historyOpen" class="btn outline block" type="button" hidden><svg><use href="#i-history"/></svg><span id="historyOpenLabel"></span></button>
       <button class="btn text back" type="button" data-go="profile"><svg class="dir"><use href="#i-back"/></svg><span id="editProfileLabel" data-i18n="editProfile">Edit farm details</span></button>

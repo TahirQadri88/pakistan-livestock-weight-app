@@ -63,6 +63,7 @@ const TEXT = {
     newCalc: 'Weigh another animal', changeMeasure: 'Change measurements',
     farmReport: 'Farm report', pdfReport: 'PDF report', farmReportTitle: 'Farm Weight Report', colNo: 'No.', colGirth: 'Girth', colLength: 'Length', colWeight: 'Weight',
     reportDate: 'Report date', animalsCount: 'Animals', totalWeight: 'Total live weight', avgWeight: 'Average weight', byType: 'By animal type', pageOf: 'Page {n} of {t}', tagWord: 'Tag',
+    segRegister: 'Register', segLabel: 'Register or sign in', registered: 'Farm registered.', calcSaved: 'Weight calculated and saved.', calcDone: 'Weight calculated.',
     summary: 'Summary', period: 'Weights period', colType: 'Type', colTotal: 'Total', colAvg: 'Average', colLightest: 'Lightest', colHeaviest: 'Heaviest', subtotal: 'Subtotal', nAnimals: '{n} animals', reportMethod: "Method: Schaeffer's formula.",
     historyTitle: 'Saved weights', clear: 'Delete all', backToCalc: 'Back to calculator',
     noHistory: 'No weights saved yet. Each result you calculate is kept here on this phone.',
@@ -120,6 +121,7 @@ const TEXT = {
     newCalc: 'دوسرے جانور کا وزن', changeMeasure: 'ناپ بدلیں',
     farmReport: 'فارم رپورٹ', pdfReport: 'پی ڈی ایف رپورٹ', farmReportTitle: 'فارم وزن رپورٹ', colNo: 'نمبر', colGirth: 'گھیرائی', colLength: 'لمبائی', colWeight: 'وزن',
     reportDate: 'رپورٹ کی تاریخ', animalsCount: 'جانور', totalWeight: 'کل زندہ وزن', avgWeight: 'اوسط وزن', byType: 'جانور کی قسم', pageOf: 'صفحہ {n} از {t}', tagWord: 'ٹیگ نمبر',
+    segRegister: 'رجسٹر کریں', segLabel: 'رجسٹر کریں یا سائن ان کریں', registered: 'فارم رجسٹر ہو گیا۔', calcSaved: 'وزن نکال کر محفوظ کر لیا گیا۔', calcDone: 'وزن نکل آیا۔',
     summary: 'خلاصہ', period: 'وزن کی مدت', colType: 'قسم', colTotal: 'کل', colAvg: 'اوسط', colLightest: 'سب سے ہلکا', colHeaviest: 'سب سے بھاری', subtotal: 'ذیلی کل', nAnimals: '{n} جانور', reportMethod: 'طریقہ: شیفر فارمولا۔',
     historyTitle: 'محفوظ وزن', clear: 'سب حذف کریں', backToCalc: 'کیلکولیٹر پر واپس',
     noHistory: 'ابھی کوئی وزن محفوظ نہیں۔ ہر نتیجہ اسی فون میں یہاں محفوظ ہوتا ہے۔',
@@ -165,10 +167,25 @@ const breedName = r => (state.lang === 'ur' && r.breedUr) ? r.breedUr : (r.breed
 
 /* ---------- toast ---------- */
 let toastTimer;
-function toast(msg) {
+const TICK_SVG = '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" pathLength="1"/><path d="M7.5 12.5l3 3 6-6.5" pathLength="1"/></svg>';
+function toast(msg, tick = false) {
   const el = $('#toast');
-  el.textContent = msg; el.classList.add('show');
+  el.textContent = ''; // a fresh tick each time, so its drawing animation restarts
+  if (tick) el.insertAdjacentHTML('beforeend', TICK_SVG);
+  const span = document.createElement('span'); span.textContent = msg; el.append(span); el.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+// Says something to screen readers through the toast's live region without showing the toast.
+function announce(msg) { const el = $('#toast'); clearTimeout(toastTimer); el.classList.remove('show'); el.textContent = msg; }
+// A button that waits for something: disabled, label kept for screen readers, ring in the middle.
+// A second tap while it is busy does nothing; the state is always cleared, also after an error.
+const isBusy = btn => btn.getAttribute('aria-busy') === 'true';
+async function busy(btn, task) {
+  if (isBusy(btn)) return;
+  btn.setAttribute('aria-busy', 'true'); btn.classList.add('is-busy'); btn.disabled = true;
+  try { return await task(); }
+  finally { btn.disabled = false; btn.classList.remove('is-busy'); btn.removeAttribute('aria-busy'); }
 }
 
 /* ---------- navigation ---------- */
@@ -217,6 +234,7 @@ function refreshGuest() {
   const saved = state.profile ? null : store.get('plw-saved-farm');
   $('#continueWrap').hidden = !saved?.farm;
   if (saved?.farm) { $('#continueName').innerHTML = esc(L('continueAs', { farm: '\u0001' })).replace('\u0001', `<bdi>${esc(saved.farm)}</bdi>`); $('#continueSub').innerHTML = `<bdi>${esc(saved.owner)}</bdi> · <bdi>${esc(saved.city)}</bdi>`; }
+  syncSeg();
   $('#farmCard').hidden = !state.profile;
   if (state.profile) { $('#farmCardName').innerHTML = `<bdi>${esc(state.profile.farm)}</bdi>`; $('#farmCardSub').innerHTML = `<bdi>${esc(state.profile.owner)}</bdi> · <bdi>${esc(state.profile.city)}</bdi>`; }
   $('#guestTile').hidden = over; $('#welcomeOver').hidden = !over;
@@ -303,6 +321,7 @@ function adoptFarm(id, calcs, profile) {
 }
 $('#profileForm').addEventListener('submit', async e => {
   e.preventDefault();
+  if (isBusy($('#profileSubmit'))) return;
   const p = Object.fromEntries(PROFILE_FIELDS.map(f => [f, $('#' + f).value.trim()]));
   const missing = PROFILE_FIELDS.filter(f => !p[f]);
   const err = $('#profileError'), cc = $('#country').value, mobile = p.mobile && cleanMobile(cc, p.mobile);
@@ -318,12 +337,12 @@ $('#profileForm').addEventListener('submit', async e => {
   let back = null;
   // A new registration first asks the server whether this mobile number already has a farm (a new phone).
   if (fresh && !saved && navigator.onLine) {
-    const btn = $('#profileForm button[type=submit]'); btn.disabled = true;
-    try { const r = await ask('/v1/restore', { mobile }, 5000); if (r.status === 200 && r.data?.farmer?.id) back = r.data; } catch { /* offline: register as new */ }
-    btn.disabled = false;
+    await busy($('#profileSubmit'), async () => {
+      try { const r = await ask('/v1/restore', { mobile }, 5000); if (r.status === 200 && r.data?.farmer?.id) back = r.data; } catch { /* offline: register as new */ }
+    });
   }
-  if (back) { const n = adoptFarm(back.farmer.id, back.calcs, p); toast(L('welcomeBack', { n })); }
-  else { state.profile = p; state.guest.on = false; store.set('plw-guest', state.guest); if (!store.set('plw-profile', p)) toast(L('storageOff')); }
+  if (back) { const n = adoptFarm(back.farmer.id, back.calcs, p); toast(L('welcomeBack', { n }), true); }
+  else { state.profile = p; state.guest.on = false; store.set('plw-guest', state.guest); if (!store.set('plw-profile', p)) toast(L('storageOff')); else if (fresh) toast(L('registered'), true); }
   syncFarmer();
   // A guest who signs up keeps the weight they just calculated.
   if (state.result && !state.result.profile?.farm) { state.result.profile = { ...p }; saveRecord(state.result); renderResult(); refreshGuest(); show('result'); return; }
@@ -364,21 +383,49 @@ $('#restoreTile').addEventListener('click', () => { state.restoreOpen = true; st
 $('#restoreBack').addEventListener('click', () => { state.restoreOpen = false; show('profile', { push: false }); });
 $('#restoreForm').addEventListener('submit', async e => {
   e.preventDefault();
+  const btn = $('#restoreSubmit'); if (isBusy(btn)) return;
   const err = $('#restoreError'), cc = $('#rCountry').value, mobile = cleanMobile(cc, $('#rMobile').value), fail = k => { err.textContent = L(k); err.hidden = false; };
   if (!mobile) return fail(mobileBadKey(cc));
   err.hidden = true;
-  let res; try { res = await ask('/v1/restore', { mobile }, 8000); } catch { return fail('restoreOffline'); }
-  const f = res.data?.farmer;
-  if (res.status === 404) return fail('restoreNone');
-  if (res.status === 429) return fail('restoreLocked');
-  if (res.status === 400) return fail(mobileBadKey(cc));
-  if (res.status !== 200 || !f?.id) return fail('restoreOffline');
-  const profile = { farm: f.farm, owner: f.owner, mobile: f.mobile, city: f.city, cc: ccOf(f.mobile), contactOk: f.contactOk !== false };
-  const n = adoptFarm(f.id, res.data.calcs, profile);
-  store.set('plw-sent', JSON.stringify({ id: f.id, ...profile, lang: state.lang }));   // the server already has these details
-  $('#rMobile').value = ''; state.restoreOpen = false; fillProfile(); refreshGuest(); show('animal');
-  toast(L('restoreOk', { n }));
+  await busy(btn, async () => {
+    let res; try { res = await ask('/v1/restore', { mobile }, 8000); } catch { return fail('restoreOffline'); }
+    const f = res.data?.farmer;
+    if (res.status === 404) return fail('restoreNone');
+    if (res.status === 429) return fail('restoreLocked');
+    if (res.status === 400) return fail(mobileBadKey(cc));
+    if (res.status !== 200 || !f?.id) return fail('restoreOffline');
+    const profile = { farm: f.farm, owner: f.owner, mobile: f.mobile, city: f.city, cc: ccOf(f.mobile), contactOk: f.contactOk !== false };
+    const n = adoptFarm(f.id, res.data.calcs, profile);
+    store.set('plw-sent', JSON.stringify({ id: f.id, ...profile, lang: state.lang }));   // the server already has these details
+    $('#rMobile').value = ''; state.restoreOpen = false; fillProfile(); refreshGuest(); show('animal');
+    toast(L('restoreOk', { n }), true);
+  });
 });
+// Register | I am already registered: same screen, the typed mobile number goes with the user.
+function syncSeg() {
+  for (const seg of $$('.seg')) for (const b of $$('.seg-btn', seg)) {
+    const on = (b.dataset.mode === 'restore') === state.restoreOpen;
+    b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
+  }
+  $('#segSignup').hidden = Boolean(state.profile);
+}
+function switchMode(mode) {
+  const toRestore = mode === 'restore';
+  if (toRestore === state.restoreOpen) return;
+  const from = toRestore ? ['#mobile', '#country'] : ['#rMobile', '#rCountry'], to = toRestore ? ['#rMobile', '#rCountry'] : ['#mobile', '#country'];
+  if ($(from[0]).value.trim()) { $(to[0]).value = $(from[0]).value; $(to[1]).value = $(from[1]).value; mobileHints(); }
+  state.restoreOpen = toRestore; state.signupOpen = !toRestore; $('#restoreError').hidden = true;
+  show('profile', { push: false, focus: false });
+  $(toRestore ? '#rMobile' : '#farm').focus({ preventScroll: true });
+}
+for (const seg of $$('.seg')) {
+  seg.addEventListener('click', e => { const b = e.target.closest('.seg-btn'); if (b) switchMode(b.dataset.mode); });
+  seg.addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault(); switchMode(state.restoreOpen ? 'register' : 'restore');
+    $('.seg-btn[aria-selected=true]', $(state.restoreOpen ? '#segRestore' : '#segSignup')).focus();
+  });
+}
 
 /* ---------- animal & breed ---------- */
 function renderAnimals() {
@@ -480,7 +527,9 @@ $('#measureForm').addEventListener('submit', e => {
   else if (old) { store.set('plw-history', readHistory().map(h => h.id === r.id ? r : h)); toast(L('recordUpdated')); }
   else if (!saveRecord(r)) toast(L('storageOff'));
   send('/v1/calc', { id: r.id, farmerId: state.profile ? store.get('plw-id') : null, animal: r.animalKey, breed: r.breedKey, girth: g, length: l, tag: r.tag, at: r.date });
+  state.tickFor = old ? null : r.id;
   renderResult(); refreshGuest(); show('result');
+  if (!old) announce(L(isGuest() ? 'calcDone' : 'calcSaved'));
 });
 for (const key of ['girth', 'length']) $('#' + key).addEventListener('input', () => {
   if ($('#' + key).getAttribute('aria-invalid') === 'true') showFieldErrors({ ...validateMeasurements({ girth: $('#girth').value, length: $('#length').value }) });
@@ -503,6 +552,7 @@ function resultRows(r) {
 function renderResult() {
   const r = state.result; if (!r) return;
   const saved = Boolean(r.id) && readHistory().some(h => h.id === r.id), key = animalKeyOf(r);
+  const tickNow = state.tickFor === r.id; state.tickFor = null; // the tick is drawn once, when a new weight arrives
   $('#editBtn').hidden = !saved || !key || !findBreed(key, r.breedKey);
   $('#deleteBtn').hidden = !saved; $('#guestChange').hidden = saved;
   $('#resultCard').innerHTML = `
@@ -511,7 +561,7 @@ function renderResult() {
       <div><strong>${esc(L('report'))}</strong><span dir="ltr">${esc(fmtDate(r.date))}</span></div>
     </header>
     <div class="report-hero">
-      <span class="kicker">${esc(L('liveWeight'))}</span>
+      <div class="hero-top"><span class="kicker">${esc(L('liveWeight'))}</span>${tickNow ? TICK_SVG : ''}</div>
       <p class="weight" dir="ltr"><span class="num">${fmt(r.weight)}</span><span class="kg">KG</span></p>
       <p class="who">${esc(animalName(r))} <span aria-hidden="true">·</span> ${esc(breedName(r))}</p>
       ${animalKeyOf(r) ? `<span class="sil sil-${animalKeyOf(r)} hero-sil" aria-hidden="true"></span>` : ''}
@@ -574,7 +624,7 @@ function exportCsv() {
   const rows = list.map(r => { const { maunds, meat } = deriveWeights(r.weight); return [fmtDate(r.date), r.profile?.farm, r.profile?.owner, r.profile?.city, r.profile?.mobile, r.tag || '', r.animal, r.breed, r.density, r.girth, r.length, fmt(r.weight), fmt(maunds), fmt(meat)]; });
   const body = '﻿' + [head, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n');
   download('livestock-weights.csv', new Blob([body], { type: 'text/csv;charset=utf-8' }));
-  toast(L('csvSaved'));
+  toast(L('csvSaved'), true);
 }
 
 /* ---------- image export (drawn on a canvas, shared as PNG) ---------- */
@@ -656,9 +706,9 @@ async function buildImage(r, type = 'image/png') {
   x.fillText(BRAND.phones.join('   ·   '), W - M, H - 52);
   return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), type, 0.92));
 }
-async function exportImage() {
+function exportImage() {
   const r = state.result; if (!r) return;
-  const btn = $('#imageBtn'); btn.disabled = true;
+  return busy($('#imageBtn'), async () => {
   try {
     const blob = await buildImage(r);
     const file = new File([blob], 'livestock-weight.png', { type: 'image/png' });
@@ -666,9 +716,9 @@ async function exportImage() {
       try { await navigator.share({ files: [file], title: L('shareHeading') }); return; }
       catch (e) { if (e?.name === 'AbortError') return; }
     }
-    download(file.name, blob); toast(L('imageSaved'));
+    download(file.name, blob); toast(L('imageSaved'), true);
   } catch { toast(L('imageFailed')); }
-  finally { btn.disabled = false; }
+  });
 }
 
 // A real PDF file with the report picture on one page. Printing does not work on an iPhone
@@ -693,9 +743,9 @@ function makePdf(jpg, w, h) {
   add(`xref\n0 ${total}\n0000000000 65535 f \n` + Array.from({ length: total - 1 }, (_, i) => String(at[i + 1]).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(parts, { type: 'application/pdf' });
 }
-async function exportPdf() {
+function exportPdf() {
   const r = state.result; if (!r) return;
-  const btn = $('#pdfBtn'); btn.disabled = true;
+  return busy($('#pdfBtn'), async () => {
   try {
     const jpg = new Uint8Array(await (await buildImage(r, 'image/jpeg')).arrayBuffer());
     const blob = makePdf(jpg, 1080, 1350);
@@ -704,9 +754,9 @@ async function exportPdf() {
       try { await navigator.share({ files: [file], title: L('shareHeading') }); return; }
       catch (e) { if (e?.name === 'AbortError') return; }
     }
-    download(file.name, blob); toast(L('pdfSaved'));
+    download(file.name, blob); toast(L('pdfSaved'), true);
   } catch { toast(L('pdfFailed')); }
-  finally { btn.disabled = false; }
+  });
 }
 
 /* ---------- farm report (all saved animals, A4 pages drawn on canvases) ---------- */
@@ -871,9 +921,9 @@ async function buildFarmReportPages(list) {
   return Promise.all(canvases.map(cv => new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), 'image/jpeg', 0.9))))
     .then(bl => Promise.all(bl.map(b => b.arrayBuffer()))).then(bufs => ({ pages: bufs.map(b => new Uint8Array(b)), w: W, h: H }));
 }
-async function exportFarmPdf() {
+function exportFarmPdf() {
   const list = readHistory(); if (!list.length) return;
-  const btn = $('#farmPdfBtn'); btn.disabled = true;
+  return busy($('#farmPdfBtn'), async () => {
   try {
     const { pages, w, h } = await buildFarmReportPages(list);
     const blob = makePdf(pages, w, h);
@@ -883,9 +933,9 @@ async function exportFarmPdf() {
       try { await navigator.share({ files: [file], title: L('farmReportTitle') }); return; }
       catch (e) { if (e?.name === 'AbortError') return; }
     }
-    download(file.name, blob); toast(L('pdfSaved'));
+    download(file.name, blob); toast(L('pdfSaved'), true);
   } catch { toast(L('pdfFailed')); }
-  finally { btn.disabled = false; }
+  });
 }
 $('#farmPdfBtn').addEventListener('click', exportFarmPdf);
 $('#farmCsvBtn').addEventListener('click', exportCsv);
